@@ -1,0 +1,14 @@
+id: native-shell
+version: 1
+title: Desktop and mobile apps are Tauri 2
+why: >-
+  Tauri reuses the web stack with a small native shell; Electron or React Native would be a second app to build and maintain
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "Tauri 2"
+    url: "https://v2.tauri.app/start/"
+check:
+  kind: script

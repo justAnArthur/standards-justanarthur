@@ -1,0 +1,14 @@
+id: styling
+version: 1
+title: Styles are UnoCSS utilities
+why: >-
+  atomic utilities keep styles next to the markup and the CSS small; one engine across apps lets modo-ui's tokens and presets apply everywhere
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "UnoCSS"
+    url: "https://unocss.dev/guide/"
+check:
+  kind: script

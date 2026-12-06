@@ -1,0 +1,14 @@
+id: blob-storage
+version: 1
+title: Payload uploads go to Vercel Blob
+why: >-
+  a deployment's disk is gone on the next deploy; Vercel Blob sits next to the hosting with no extra account
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "Payload: Vercel Blob storage adapter"
+    url: "https://payloadcms.com/docs/upload/storage-adapters#vercel-blob-storage"
+check:
+  kind: script

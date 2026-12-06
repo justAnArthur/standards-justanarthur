@@ -1,0 +1,14 @@
+id: observability
+version: 1
+title: Errors and traces go to Vercel Observability
+why: >-
+  Vercel already collects logs, errors and traces for what it hosts; a second tracker splits where to look and costs a second bill
+applies_to: [repo]
+category: code
+severity: nice
+owner_role: engineering
+sources:
+  - title: "Vercel Observability"
+    url: "https://vercel.com/docs/observability"
+check:
+  kind: script

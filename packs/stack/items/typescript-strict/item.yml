@@ -1,0 +1,14 @@
+id: typescript-strict
+version: 1
+title: TypeScript in strict mode
+why: >-
+  without strict, null and implicit any slip through and the types stop telling a reader or an agent what is true
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "TypeScript: strict"
+    url: "https://www.typescriptlang.org/tsconfig/#strict"
+check:
+  kind: script

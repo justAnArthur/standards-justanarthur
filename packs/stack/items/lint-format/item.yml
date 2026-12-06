@@ -1,0 +1,16 @@
+id: lint-format
+version: 1
+title: Code is linted with bun lint and formatted with bun fmt
+why: >-
+  Bun's built-in linter and formatter run in milliseconds with no extra packages; one setup across repos means the same diff noise rules everywhere
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "Bun docs: linter"
+    url: "https://bun.com/docs/lint"
+  - title: "Bun docs: formatter"
+    url: "https://bun.com/docs/format"
+check:
+  kind: script

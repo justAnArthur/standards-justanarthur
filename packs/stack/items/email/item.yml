@@ -1,0 +1,16 @@
+id: email
+version: 1
+title: Mail is sent through Resend
+why: >-
+  one provider and one template system for every app's mail, with deliverability set up once
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "Resend"
+    url: "https://resend.com/docs/introduction"
+  - title: "React Email"
+    url: "https://react.email/docs/introduction"
+check:
+  kind: script

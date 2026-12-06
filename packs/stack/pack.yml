@@ -1,0 +1,30 @@
+id: stack
+version: 1
+title: Stack (justAnArthur)
+description: >-
+  What justAnArthur's apps are built with. Runtime and tooling: Bun (install, run, bun test, bun lint, bun fmt), TypeScript
+  strict. Web: Next.js with React, Preact on Bun for simple apps, UnoCSS (Tailwind accepted), modo-ui with Base UI.
+  Desktop and mobile: Tauri 2. Services: Postgres with Drizzle outside Payload, Payload uploads on Vercel Blob, Better
+  Auth, Resend, next-intl, env validated with zod, Vercel Observability. Every item reads the repo's package.json files
+  (the root and each workspace member) and applies only to the apps it names. Choosing a different framework, styling,
+  component library, database, auth or mail is a proposal for a person, not an automatic fix.
+items:
+  - bun-runtime
+  - bun-test
+  - lint-format
+  - typescript-strict
+  - env-schema
+  - web-framework
+  - styling
+  - ui-library
+  - native-shell
+  - database
+  - blob-storage
+  - auth
+  - email
+  - i18n
+  - observability
+changelog:
+  - version: 1
+    date: 2026-12-06
+    notes: First version.

@@ -1,0 +1,14 @@
+id: ui-library
+version: 1
+title: Components come from modo-ui and Base UI
+why: >-
+  one component system keeps every app looking and behaving alike, and fixes land once in modo-ui
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "Base UI"
+    url: "https://base-ui.com/react/overview/quick-start"
+check:
+  kind: script

@@ -1,0 +1,16 @@
+id: web-framework
+version: 1
+title: Web apps are Next.js with React, or Preact on Bun
+why: >-
+  two web stacks to know, and every component and helper can be shared; a third framework is a third set of everything
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "Next.js docs"
+    url: "https://nextjs.org/docs"
+  - title: "Preact docs"
+    url: "https://preactjs.com/guide/v10/getting-started"
+check:
+  kind: script

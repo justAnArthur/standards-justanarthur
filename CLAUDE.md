@@ -26,6 +26,7 @@ packs/payload-www/         org Payload sites built with @justanarthur/payload-ww
 packs/repo-standard/       the repo house style; SKILL.md, references/, scripts/ and assets/ are the repo-standard skill
 packs/ai-ready/            agent conventions: design system, brand folder, content source, sites map
 packs/brand-media/         og:video
+packs/stack/               what apps are built with; stack.ts reads every package.json in a repo, items judge each app
 ```
 
 ## Rules

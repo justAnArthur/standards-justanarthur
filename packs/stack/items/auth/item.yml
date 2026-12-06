@@ -1,0 +1,14 @@
+id: auth
+version: 1
+title: Sign-in is Better Auth
+why: >-
+  one auth library, self-hosted in the app's own database, with no per-user vendor bill
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "Better Auth"
+    url: "https://www.better-auth.com/docs/introduction"
+check:
+  kind: script

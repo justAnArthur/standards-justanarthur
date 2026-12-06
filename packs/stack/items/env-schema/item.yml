@@ -1,0 +1,14 @@
+id: env-schema
+version: 1
+title: Environment variables are validated at startup
+why: >-
+  a missing or mistyped variable fails at startup with its name, not as undefined deep in a request
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "zod"
+    url: "https://zod.dev/"
+check:
+  kind: script

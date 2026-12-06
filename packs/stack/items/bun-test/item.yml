@@ -1,0 +1,14 @@
+id: bun-test
+version: 1
+title: Tests run with bun test
+why: >-
+  one test runner across repos means one way to run, filter and debug tests, and no Jest or Vitest config to keep in step
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "Bun docs: test runner"
+    url: "https://bun.com/docs/cli/test"
+check:
+  kind: script

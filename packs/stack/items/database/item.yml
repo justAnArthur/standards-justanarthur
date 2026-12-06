@@ -1,0 +1,14 @@
+id: database
+version: 1
+title: Apps outside Payload reach Postgres through Drizzle
+why: >-
+  one ORM with SQL-shaped, typed queries and committed migrations; Payload apps already have theirs
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "Drizzle ORM"
+    url: "https://orm.drizzle.team/docs/overview"
+check:
+  kind: script

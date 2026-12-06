@@ -1,0 +1,14 @@
+id: i18n
+version: 1
+title: Translations are next-intl in Next.js, typed dictionaries elsewhere
+why: >-
+  one translation API per kind of app; a library in a small Preact app weighs more than the strings it serves
+applies_to: [repo]
+category: code
+severity: should
+owner_role: engineering
+sources:
+  - title: "next-intl"
+    url: "https://next-intl.dev/docs/getting-started"
+check:
+  kind: script

@@ -8,6 +8,7 @@ justAnArthur's own standards, as a pack source for [just-standards](https://gith
 | `repo-standard` | The repo house style: a rendered banner and topics from the house vocabulary; its fixer is the `repo-standard` skill |
 | `ai-ready` | Agent conventions: the design system written down, a brand folder with a README, where content comes from, which folder is which site |
 | `brand-media` | An og:video loop for link previews, made from the brand assets |
+| `stack` | What apps are built with: Bun (install, run, test, lint, fmt), strict TypeScript, Next.js + React or Preact on Bun, UnoCSS, modo-ui + Base UI, Tauri 2, Drizzle, Vercel Blob, Better Auth, Resend, next-intl, zod-validated env, Vercel Observability |
 
 ## Use it
 
