@@ -1,0 +1,16 @@
+{
+  "name": "standards-justanarthur",
+  "private": true,
+  "description": "justAnArthur's own standards: a pack source for just-standards (house style, org toolkit, agent conventions)",
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p . --noEmit",
+    "test": "bun test ./packs"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.0",
+    "just-standards": "github:justAnArthur/just-standards",
+    "typescript": "^5.9.0",
+    "zod": "^4.1.0"
+  }
+}

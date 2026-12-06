@@ -1,0 +1,23 @@
+id: payload-www
+version: 2
+title: Built the payload-www way (justAnArthur)
+description: >-
+  How an org site is built: Payload CMS composed with @justanarthur/payload-www (github.com/justAnArthur/payload-www),
+  only its public API, a current toolkit, the org plugins, theme tokens, a CMS 404 and the generated import map. Org
+  sites keep media on the self-hosted Openinary (@justanarthur/payload-storage-openinary). Generic Payload practice
+  (storage, migrations, redirects, live preview) is the payload pack. Every item reads the asset's local checkout.
+items:
+  - built-on-payload-www
+  - public-api-only
+  - toolkit-current
+  - org-plugins
+  - import-map
+  - cms-not-found
+  - design-tokens
+changelog:
+  - version: 2
+    date: 2026-12-06
+    notes: "media-storage, migrations, redirects and live-preview moved to the generic payload pack; this pack keeps what is specific to payload-www."
+  - version: 1
+    date: 2026-11-22
+    notes: First version, from payload-www's integration skill and the camasys-web conventions.

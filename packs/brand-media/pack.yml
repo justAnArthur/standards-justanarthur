@@ -1,0 +1,12 @@
+id: brand-media
+version: 1
+title: Brand media (justAnArthur)
+description: >-
+  House preferences for how a site shows its brand beyond the common standards: an og:video loop for link previews,
+  made from the repo's brand assets.
+items:
+  - og-video
+changelog:
+  - version: 1
+    date: 2026-12-06
+    notes: og-video moved here from website v4.

@@ -1,0 +1,22 @@
+id: ai-ready
+version: 3
+title: AI-ready repo (justAnArthur)
+description: >-
+  justAnArthur's conventions for a repo an agent works in without asking: the design system written down, the brand
+  assets in a brand folder with a README, where content comes from, and which folder is which site. The generic
+  AGENTS.md and .env.example items are in the repo pack.
+items:
+  - design-system
+  - brand-assets
+  - content-source
+  - sites-map
+changelog:
+  - version: 3
+    date: 2026-12-06
+    notes: "Moved to packs-justanarthur/: these are house conventions. agents-md and env-example moved to the generic repo pack."
+  - version: 2
+    date: 2026-11-21
+    notes: "brand-assets v2 takes a raster logo (PNG, WebP or JPEG, at least 512 px on its long side) when the brand has no SVG, in the brand folder or named by its README from elsewhere in the repo: a worker shouldn't trace a logo."
+  - version: 1
+    date: 2026-11-21
+    notes: First version.

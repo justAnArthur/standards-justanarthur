@@ -1,0 +1,2 @@
+# A pack source for just-standards. The engine loads packs/<pack>/pack.yml and checks that it serves this SDK major.
+sdk: 1
