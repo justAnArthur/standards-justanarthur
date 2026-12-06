@@ -13,8 +13,13 @@ const run = async (files: Record<string, string>, deps: Record<string, string> =
 }
 
 test('passes a 404 rendered from the CMS, directly or through a component', async () => {
-  expect((await run({ 'src/app/(frontend)/[locale]/not-found.tsx': "import { createCollectionPageExports } from '@justanarthur/payload-www/render-pages'" })).state).toBe('pass')
-  const through = { 'src/app/(frontend)/[locale]/not-found.tsx': "import { NotFound } from '@/components/NotFound'", 'src/components/NotFound/index.tsx': 'await getPayload({ config })' }
+  expect(
+    (await run({ 'src/app/(frontend)/[locale]/not-found.tsx': "import { createCollectionPageExports } from '@justanarthur/payload-www/render-pages'" })).state,
+  ).toBe('pass')
+  const through = {
+    'src/app/(frontend)/[locale]/not-found.tsx': "import { NotFound } from '@/components/NotFound'",
+    'src/components/NotFound/index.tsx': 'await getPayload({ config })',
+  }
   expect((await run(through)).state).toBe('pass')
 })
 

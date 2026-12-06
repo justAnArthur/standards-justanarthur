@@ -52,7 +52,7 @@ ln -s ~/Projects/just-standards/packs/repo ~/.claude/skills/repo-standard
 ```
 
 ```bash
-npm install --prefix ~/Projects/justanarthur/standards-justanarthur/packs/repo-standard/scripts
+bun install --cwd ~/Projects/justanarthur/standards-justanarthur/packs/repo-standard/scripts
 ```
 
 Requirements:
@@ -60,7 +60,7 @@ Requirements:
 - `gh`, logged in with the `repo` scope (`gh auth status`)
 - `git` and Node 18+
 - `rsvg-convert` to preview banners as PNG (`brew install librsvg`)
-- network access for `npx @mermaid-js/mermaid-cli`, which checks that diagrams parse
+- network access for `bunx @mermaid-js/mermaid-cli`, which checks that diagrams parse
 - optional: `gitleaks`, for scanning history for secrets
 
 Then make it yours: edit the **Configuration** table at the top of [`packs/repo-standard/SKILL.md`](packs/repo-standard/SKILL.md) (owner, your git author names, licenses, university topic), and the copyright holder in [`packs/repo-standard/assets/licenses/MIT.txt`](packs/repo-standard/assets/licenses/MIT.txt).

@@ -6,7 +6,7 @@ const FROM_CMS = /@justanarthur\/payload-www\/(render-pages|collections|metadata
 export default (ctx: Context) =>
   perPayloadApp(ctx, async (app, co) => {
     const pages = app.appFiles.filter(path => /not-found\.(tsx|jsx|js)$/.test(path) && !/\(payload\)/.test(path))
-    if (pages.length === 0) return { fail: "no not-found page in the frontend: Next.js shows its own English 404" }
+    if (pages.length === 0) return { fail: 'no not-found page in the frontend: Next.js shows its own English 404' }
     for (const path of pages) {
       const text = (await co.read(path)) ?? ''
       if (FROM_CMS.test(text)) return { pass: `${path} renders content from the CMS` }

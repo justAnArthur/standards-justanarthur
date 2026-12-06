@@ -1,7 +1,24 @@
 import type { Context, Outcome } from 'just-standards/sdk'
 import { has, perApp } from '../../stack.ts'
 
-const DATA = ['pg', 'postgres', '@neondatabase/serverless', '@vercel/postgres', 'mysql2', 'better-sqlite3', 'drizzle-orm', 'prisma', '@prisma/client', 'typeorm', 'sequelize', 'mongoose', 'mongodb', 'knex', 'kysely', '@mikro-orm/core']
+const DATA = [
+  'pg',
+  'postgres',
+  '@neondatabase/serverless',
+  '@vercel/postgres',
+  'mysql2',
+  'better-sqlite3',
+  'drizzle-orm',
+  'prisma',
+  '@prisma/client',
+  'typeorm',
+  'sequelize',
+  'mongoose',
+  'mongodb',
+  'knex',
+  'kysely',
+  '@mikro-orm/core',
+]
 const OTHER = ['prisma', '@prisma/client', 'typeorm', 'sequelize', 'mongoose', 'mongodb', 'knex', 'kysely', '@mikro-orm/core', 'mysql2', 'better-sqlite3']
 
 /** An app that talks to a database without Payload uses Drizzle on Postgres; Payload apps go through Payload. */

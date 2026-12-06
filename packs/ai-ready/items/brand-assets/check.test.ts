@@ -10,7 +10,8 @@ const run = async (files: Record<string, string | Uint8Array>) => {
   dirs.push(dir)
   return check(contextOf({ path: dir }))
 }
-const README = '# Brand\n\n| file | for |\n|---|---|\n| `logo.svg` | light backgrounds |\n| `logo-white.svg` | dark |\n| `photos/` | hero photos |\n\nRed `#d4002a`. Fonts: Inter.\n'
+const README =
+  '# Brand\n\n| file | for |\n|---|---|\n| `logo.svg` | light backgrounds |\n| `logo-white.svg` | dark |\n| `photos/` | hero photos |\n\nRed `#d4002a`. Fonts: Inter.\n'
 
 test('a brand folder with logos, colours, fonts and a README for each file passes', async () => {
   const outcome = await run({
@@ -25,7 +26,9 @@ test('a brand folder with logos, colours, fonts and a README for each file passe
 test('names what is missing', async () => {
   expect((await run({ 'src/index.ts': '' })).evidence).toStartWith('no brand folder')
   const bare = await run({ '.github/brand/logo.svg': '<svg/>', '.github/brand/og.png': 'x' })
-  expect(bare.evidence).toBe('.github/brand/: no README saying what each file is for; no brand colours (hex, rgb(), oklch()…) in a README or tokens file; no brand fonts, named in the README or as files')
+  expect(bare.evidence).toBe(
+    '.github/brand/: no README saying what each file is for; no brand colours (hex, rgb(), oklch()…) in a README or tokens file; no brand fonts, named in the README or as files',
+  )
   const unsaid = await run({ 'brand/README.md': README, 'brand/logo.svg': '<svg/>', 'brand/logo-white.svg': '<svg/>', 'brand/mark.svg': '<svg/>' })
   expect(unsaid.evidence).toBe("brand/: README.md doesn't say what mark.svg is for")
 })
@@ -49,10 +52,10 @@ function png(width: number, height: number) {
   return bytes
 }
 
-test("without an SVG, a raster logo of 512 px or more counts, in the folder or named by the README from elsewhere", async () => {
-  const readme = "# Brand\n\nThe logo is `public/acme-logo.png`. Indigo `#2e2a6b`. Fonts: Geist.\n"
-  const big = await run({ "brand/README.md": readme, "public/acme-logo.png": png(512, 512) })
-  expect(big).toEqual({ state: "pass", evidence: "brand/: 1 files, with a logo (public/acme-logo.png), colours, fonts and a README for each" })
-  const small = await run({ "brand/README.md": readme, "public/acme-logo.png": png(64, 64) })
-  expect(small.evidence).toBe("brand/: no logo: an SVG, or a PNG, WebP or JPEG at least 512 px on its long side")
+test('without an SVG, a raster logo of 512 px or more counts, in the folder or named by the README from elsewhere', async () => {
+  const readme = '# Brand\n\nThe logo is `public/acme-logo.png`. Indigo `#2e2a6b`. Fonts: Geist.\n'
+  const big = await run({ 'brand/README.md': readme, 'public/acme-logo.png': png(512, 512) })
+  expect(big).toEqual({ state: 'pass', evidence: 'brand/: 1 files, with a logo (public/acme-logo.png), colours, fonts and a README for each' })
+  const small = await run({ 'brand/README.md': readme, 'public/acme-logo.png': png(64, 64) })
+  expect(small.evidence).toBe('brand/: no logo: an SVG, or a PNG, WebP or JPEG at least 512 px on its long side')
 })

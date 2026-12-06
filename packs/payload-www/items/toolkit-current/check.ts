@@ -1,7 +1,7 @@
-import { type Context, get } from 'just-standards/sdk'
+import { type Context, get, env } from 'just-standards/sdk'
 import { ORG_PLUGINS, perPayloadApp, TOOLKIT } from '../../payload-www.ts'
 
-const registry = () => process.env.STANDARDS_NPM_REGISTRY ?? 'https://registry.npmjs.org'
+const registry = () => env().STANDARDS_NPM_REGISTRY
 const latest = new Map<string, Promise<string | undefined>>()
 
 /** A package's latest version on npm, read once per process; undefined when the registry doesn't answer. */

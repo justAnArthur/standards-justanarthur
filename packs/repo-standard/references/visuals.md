@@ -12,7 +12,7 @@ text converted to outlines so it renders the same everywhere.
 1. Write a spec JSON in a scratch directory (fields are documented at the top of `scripts/banner.mjs`;
    full examples in `references/banner-examples/`).
 2. Render: `node ~/.claude/skills/repo-standard/scripts/banner.mjs spec.json <repo>/.github/banner.svg`
-   (first run only: `npm install --prefix ~/.claude/skills/repo-standard/scripts`).
+   (first run only: `bun install --cwd ~/.claude/skills/repo-standard/scripts`).
    The script refuses text that doesn't fit. Shorten the copy; don't fight the layout.
 3. Look at it once in each theme before committing:
    `rsvg-convert -w 1200 banner.svg -o light.png`, then render a `--dark` copy the same way and Read both PNGs.
@@ -52,7 +52,7 @@ Add one when the code has one of these. Never more than two per README.
 
 Rules: build it from the code, not the old README; ≤ 12 nodes; node labels in plain words; no
 `style`/`classDef` colours (GitHub themes diagrams itself). Check that it parses before committing:
-`npx -y @mermaid-js/mermaid-cli -i diagram.mmd -o /tmp/check.svg`.
+`bunx @mermaid-js/mermaid-cli -i diagram.mmd -o /tmp/check.svg`.
 Skip diagrams for single-file scripts with no structure.
 
 ## Screenshots: apps with a UI and a live URL

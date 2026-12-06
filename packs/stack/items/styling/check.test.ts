@@ -14,5 +14,11 @@ test('a UI app with no utility CSS fails', async () => {
 })
 
 test('junk: UnoCSS installed next to styled-components still fails', async () => {
-  expect((await run({ 'package.json': pkg({ dependencies: { react: '19', next: '16', 'styled-components': '6', '@emotion/react': '11' }, devDependencies: { unocss: '66' } }) })).evidence).toBe('app: styles with styled-components, @emotion/react')
+  expect(
+    (
+      await run({
+        'package.json': pkg({ dependencies: { react: '19', next: '16', 'styled-components': '6', '@emotion/react': '11' }, devDependencies: { unocss: '66' } }),
+      })
+    ).evidence,
+  ).toBe('app: styles with styled-components, @emotion/react')
 })

@@ -10,7 +10,7 @@ const run = async (deps: Record<string, string>, files: Record<string, string> =
   dirs.push(dir)
   return check(contextOf({ path: dir }))
 }
-const composed = "const { withWWWConfig } = createWWWConfig()\nexport default buildConfig(withWWWConfig({ blocks }))\n"
+const composed = 'const { withWWWConfig } = createWWWConfig()\nexport default buildConfig(withWWWConfig({ blocks }))\n'
 
 test('passes a config composed with withWWWConfig', async () => {
   expect((await run({ payload: '3.94.0', '@justanarthur/payload-www': '^2.9.0' }, { 'src/payload.config.ts': composed })).state).toBe('pass')
@@ -21,7 +21,10 @@ test('fails plain Payload, and a toolkit dependency the config never uses', asyn
     state: 'fail',
     evidence: 'depends on payload but not on @justanarthur/payload-www',
   })
-  const unused = await run({ payload: '3.94.0', '@justanarthur/payload-www': '^2.9.0' }, { 'payload.config.ts': '// createWWWConfig()\nexport default buildConfig({})' })
+  const unused = await run(
+    { payload: '3.94.0', '@justanarthur/payload-www': '^2.9.0' },
+    { 'payload.config.ts': '// createWWWConfig()\nexport default buildConfig({})' },
+  )
   expect(unused.evidence).toContain("doesn't compose its config")
 })
 

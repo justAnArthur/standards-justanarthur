@@ -9,6 +9,9 @@ test('no error tracker passes', async () => {
 })
 
 test('Sentry fails, wherever it hides in a workspace', async () => {
-  const outcome = await run({ 'package.json': pkg({ workspaces: ['apps/*'] }), 'apps/web/package.json': pkg({ name: 'web', dependencies: { '@sentry/nextjs': '9' } }) })
+  const outcome = await run({
+    'package.json': pkg({ workspaces: ['apps/*'] }),
+    'apps/web/package.json': pkg({ name: 'web', dependencies: { '@sentry/nextjs': '9' } }),
+  })
   expect(outcome).toEqual({ state: 'fail', evidence: 'apps/web (web): reports to @sentry/nextjs' })
 })

@@ -33,11 +33,15 @@ const TOKENS = /\.(css|scss|json|ts|js)$/
 export default async function brandAssets(ctx: Context): Promise<Outcome> {
   const co = await checkout(ctx)
   if (isOutcome(co)) return co
-  const dirs = [...new Set(co.files.flatMap(path => {
-    const parts = dirname(path).split('/')
-    const at = parts.findIndex((_, index) => BRAND_DIR.test(parts.slice(0, index + 1).join('/')))
-    return at >= 0 ? [parts.slice(0, at + 1).join('/')] : []
-  }))]
+  const dirs = [
+    ...new Set(
+      co.files.flatMap(path => {
+        const parts = dirname(path).split('/')
+        const at = parts.findIndex((_, index) => BRAND_DIR.test(parts.slice(0, index + 1).join('/')))
+        return at >= 0 ? [parts.slice(0, at + 1).join('/')] : []
+      }),
+    ),
+  ]
   if (dirs.length === 0) return { state: 'fail', evidence: `no brand folder (brand/, public/brand/, assets/brand/…) in ${co.where}` }
 
   // the folder that has the most of what is asked, so a stray `brand/` route doesn't hide the real one
@@ -53,7 +57,11 @@ export default async function brandAssets(ctx: Context): Promise<Outcome> {
         const relative = path.slice(dir.length + 1)
         return !text.includes(basename(path)) && !text.includes(relative.split('/')[0] as string)
       })
-      const names = (paths: string[]) => `${paths.slice(0, 3).map(path => basename(path)).join(', ')}${paths.length > 3 ? ` and ${paths.length - 3} more` : ''}`
+      const names = (paths: string[]) =>
+        `${paths
+          .slice(0, 3)
+          .map(path => basename(path))
+          .join(', ')}${paths.length > 3 ? ` and ${paths.length - 3} more` : ''}`
       const logo = await logoOf(co, files, text)
       const missing = [
         !logo && `no logo: an SVG, or a PNG, WebP or JPEG at least ${MIN_RASTER} px on its long side`,

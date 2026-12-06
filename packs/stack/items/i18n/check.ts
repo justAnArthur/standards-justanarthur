@@ -1,7 +1,18 @@
 import type { Context, Outcome } from 'just-standards/sdk'
 import { has, perApp } from '../../stack.ts'
 
-const OTHER = ['next-i18next', 'react-i18next', 'i18next', 'next-translate', /^@lingui\//, 'react-intl', 'typesafe-i18n', 'rosetta', 'vue-i18n', '@formatjs/intl']
+const OTHER = [
+  'next-i18next',
+  'react-i18next',
+  'i18next',
+  'next-translate',
+  /^@lingui\//,
+  'react-intl',
+  'typesafe-i18n',
+  'rosetta',
+  'vue-i18n',
+  '@formatjs/intl',
+]
 
 /** A Next.js app translates with next-intl; a Preact or Bun app with a typed dictionary of its own, not an i18n library. */
 export default function i18n(ctx: Context): Promise<Outcome> {

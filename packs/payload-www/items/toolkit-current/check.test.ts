@@ -28,7 +28,12 @@ const run = async (deps: Record<string, string>) => {
 }
 
 test('passes the latest minor and @payloadcms packages on the payload version', async () => {
-  const outcome = await run({ payload: '3.94.1', '@payloadcms/next': '3.94.1', '@justanarthur/payload-www': '^2.9.0', '@justanarthur/payload-plugin-seo': '4.2.0' })
+  const outcome = await run({
+    payload: '3.94.1',
+    '@payloadcms/next': '3.94.1',
+    '@justanarthur/payload-www': '^2.9.0',
+    '@justanarthur/payload-plugin-seo': '4.2.0',
+  })
   expect(outcome.state).toBe('pass')
 })
 

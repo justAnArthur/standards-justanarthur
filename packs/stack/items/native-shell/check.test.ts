@@ -14,7 +14,9 @@ test('Electron fails, and Tauri 1 fails', async () => {
 })
 
 test('junk: a Tauri config next to Capacitor still fails', async () => {
-  expect((await run({ 'package.json': pkg({ dependencies: { '@tauri-apps/api': '2', '@capacitor/core': '6' } }) })).evidence).toBe('app: built with @capacitor/core')
+  expect((await run({ 'package.json': pkg({ dependencies: { '@tauri-apps/api': '2', '@capacitor/core': '6' } }) })).evidence).toBe(
+    'app: built with @capacitor/core',
+  )
 })
 
 test('a web app without a shell is not judged', async () => {

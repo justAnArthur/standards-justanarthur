@@ -1,7 +1,21 @@
 import type { Context, Outcome } from 'just-standards/sdk'
 import { has, isNativeShell, isUi, perApp } from '../../stack.ts'
 
-const OTHER = ['vue', 'nuxt', 'svelte', '@sveltejs/kit', /^@angular\/core$/, 'solid-js', 'astro', 'lit', 'gatsby', /^@remix-run\//, '@tanstack/react-start', 'react-router', 'ember-source']
+const OTHER = [
+  'vue',
+  'nuxt',
+  'svelte',
+  '@sveltejs/kit',
+  /^@angular\/core$/,
+  'solid-js',
+  'astro',
+  'lit',
+  'gatsby',
+  /^@remix-run\//,
+  '@tanstack/react-start',
+  'react-router',
+  'ember-source',
+]
 
 /**
  * A web app is Next.js with React, or, for simple ones, Preact served by Bun. A Tauri shell may render React or

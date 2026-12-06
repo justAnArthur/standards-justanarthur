@@ -5,7 +5,9 @@ import check from './check.ts'
 const run = runner(check)
 
 test('modo-ui with Base UI passes', async () => {
-  expect((await run({ 'package.json': pkg({ dependencies: { react: '19', next: '16', '@justanarthur/modo-ui': '2', '@base-ui-components/react': '1' } }) })).state).toBe('pass')
+  expect(
+    (await run({ 'package.json': pkg({ dependencies: { react: '19', next: '16', '@justanarthur/modo-ui': '2', '@base-ui-components/react': '1' } }) })).state,
+  ).toBe('pass')
 })
 
 test('no component library fails', async () => {
@@ -13,6 +15,8 @@ test('no component library fails', async () => {
 })
 
 test('junk: modo-ui installed next to shadcn (Radix) and MUI still fails', async () => {
-  const outcome = await run({ 'package.json': pkg({ dependencies: { react: '19', '@justanarthur/modo-ui': '2', '@radix-ui/react-dialog': '1', '@mui/material': '7' } }) })
+  const outcome = await run({
+    'package.json': pkg({ dependencies: { react: '19', '@justanarthur/modo-ui': '2', '@radix-ui/react-dialog': '1', '@mui/material': '7' } }),
+  })
   expect(outcome.evidence).toBe('app: uses @radix-ui/react-dialog, @mui/material')
 })

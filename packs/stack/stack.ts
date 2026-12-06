@@ -28,7 +28,10 @@ export async function appsOf(co: Checkout): Promise<App[]> {
       continue
     }
     const dir = posix.dirname(path)
-    const deps = { ...(manifest.devDependencies as object), ...(manifest.peerDependencies as object), ...(manifest.dependencies as object) } as Record<string, string>
+    const deps = { ...(manifest.devDependencies as object), ...(manifest.peerDependencies as object), ...(manifest.dependencies as object) } as Record<
+      string,
+      string
+    >
     const files = dir === '.' ? co.files : co.files.filter(file => file.startsWith(`${dir}/`))
     apps.push({ dir, name: (manifest.name as string) ?? dir, deps, scripts: (manifest.scripts as Record<string, string>) ?? {}, manifest, files })
   }

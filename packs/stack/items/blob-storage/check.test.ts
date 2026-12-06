@@ -17,7 +17,10 @@ const run = async (deps: Record<string, string>, config: string) => {
 }
 
 test('the Vercel Blob adapter, registered, passes', async () => {
-  const outcome = await run({ '@payloadcms/storage-vercel-blob': '3.60.0' }, "import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'\nexport default { plugins: [vercelBlobStorage({ collections: { media: true }, token: process.env.BLOB_READ_WRITE_TOKEN })] }\n")
+  const outcome = await run(
+    { '@payloadcms/storage-vercel-blob': '3.60.0' },
+    "import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'\nexport default { plugins: [vercelBlobStorage({ collections: { media: true }, token: process.env.BLOB_READ_WRITE_TOKEN })] }\n",
+  )
   expect(outcome.state).toBe('pass')
 })
 

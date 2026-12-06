@@ -2,7 +2,24 @@ import type { Context } from 'just-standards/sdk'
 import { codeOf, listed, perPayloadApp, TOOLKIT } from '../../payload-www.ts'
 
 /** payload-www's exports when the checkout has no node_modules: `npm view @justanarthur/payload-www exports` at 2.9.0. */
-const KNOWN = ['access', 'blocks', 'collections', 'config', 'fields', 'fields-client', 'imagehash', 'import-map-provider', 'mcp', 'metadata', 'package.json', 'pages', 'render-pages', 'sitemap', 'translator', 'utils']
+const KNOWN = [
+  'access',
+  'blocks',
+  'collections',
+  'config',
+  'fields',
+  'fields-client',
+  'imagehash',
+  'import-map-provider',
+  'mcp',
+  'metadata',
+  'package.json',
+  'pages',
+  'render-pages',
+  'sitemap',
+  'translator',
+  'utils',
+]
 
 const IMPORT = /(?:from\s+|import\s*\(\s*|require\s*\(\s*)['"]@justanarthur\/payload-www(\/[^'"]*)?['"]/g
 const REMOVED: [RegExp, string][] = [
@@ -15,7 +32,9 @@ async function exportsOf(co: { read: (path: string) => Promise<string | undefine
   try {
     const keys = Object.keys((JSON.parse(text ?? '') as { exports?: Record<string, unknown> }).exports ?? {})
     if (keys.length > 0) return keys.map(key => key.replace(/^\.\/?/, ''))
-  } catch {}
+  } catch {
+    // the toolkit isn't installed in this checkout: use the exports known from its source
+  }
   return KNOWN
 }
 

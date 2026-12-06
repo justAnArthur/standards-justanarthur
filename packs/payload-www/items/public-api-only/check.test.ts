@@ -6,7 +6,10 @@ import check from './check.ts'
 const dirs: string[] = []
 afterAll(() => Promise.all(dirs.map(dir => rm(dir, { recursive: true, force: true }))))
 const run = async (files: Record<string, string>) => {
-  const dir = await gitRepo({ 'package.json': JSON.stringify({ dependencies: { next: '16.0.0', payload: '3.94.0', '@justanarthur/payload-www': '2.9.0' } }), ...files })
+  const dir = await gitRepo({
+    'package.json': JSON.stringify({ dependencies: { next: '16.0.0', payload: '3.94.0', '@justanarthur/payload-www': '2.9.0' } }),
+    ...files,
+  })
   dirs.push(dir)
   return check(contextOf({ path: dir }))
 }
@@ -25,5 +28,6 @@ test('fails a missing subpath, the root, and removed call shapes', async () => {
     'src/payload.config.ts': 'createWWWConfig({ locales })\nconst c = { defaultPlugins: d => d }\n',
   })
   expect(outcome.state).toBe('fail')
-  for (const text of ['payload-www/server is not exported', 'payload-www is not exported', 'takes no arguments', 'defaultPluginsConfigs']) expect(outcome.evidence).toContain(text)
+  for (const text of ['payload-www/server is not exported', 'payload-www is not exported', 'takes no arguments', 'defaultPluginsConfigs'])
+    expect(outcome.evidence).toContain(text)
 })

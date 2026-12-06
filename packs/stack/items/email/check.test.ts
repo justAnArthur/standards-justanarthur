@@ -9,5 +9,8 @@ test('Resend passes', async () => {
 })
 
 test('junk: Resend next to nodemailer still fails', async () => {
-  expect(await run({ 'package.json': pkg({ dependencies: { resend: '4', nodemailer: '6' } }) })).toEqual({ state: 'fail', evidence: 'app: sends mail with nodemailer, not resend' })
+  expect(await run({ 'package.json': pkg({ dependencies: { resend: '4', nodemailer: '6' } }) })).toEqual({
+    state: 'fail',
+    evidence: 'app: sends mail with nodemailer, not resend',
+  })
 })
