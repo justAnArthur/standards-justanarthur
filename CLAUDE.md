@@ -1,6 +1,6 @@
 # standards-justanarthur
 
-justAnArthur's own standards: a pack source for [just-standards](https://github.com/justAnArthur/just-standards). The domain's words are in [GLOSSARY.md](GLOSSARY.md); how a pack is written is in just-standards' `docs/packs.md`.
+justAnArthur's own standards: a pack source for [just-standards](https://github.com/justAnArthur/just-standards). The domain's words are in [GLOSSARY.md](GLOSSARY.md); how a pack is written is in just-standards' `packs/README.md`.
 
 ## Commands
 

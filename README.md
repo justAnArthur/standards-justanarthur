@@ -22,7 +22,7 @@ Then run `standards packs sync`, and adopt the packs in a business (`packs: [pay
 
 ## Develop
 
-Checks import only `just-standards/sdk` (see just-standards' `docs/packs.md`). For types and tests, link a just-standards checkout:
+Checks import only `just-standards/sdk` (see just-standards' `packs/README.md`). For types and tests, link a just-standards checkout:
 
 ```bash
 bun install
