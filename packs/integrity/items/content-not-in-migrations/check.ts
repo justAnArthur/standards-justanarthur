@@ -149,159 +149,442 @@ function guarded(code: string, uncommented: string, at: number) {
 /** Script names that run when the app is built or deployed. */
 const BUILD_SCRIPT = /^(pre|post)?(build|ci|vercel-build|deploy|postinstall)$|^(deploy|release)[:-]|[:-](deploy|release)$/
 
-/** Payload's CLI or drizzle-kit running the migrations (`payload migrate`, not `migrate:create` or `migrate:status`). */
-const MIGRATE_CLI = /\bpayload(?:-www)?\s+migrate\b(?!:create|:status|:fresh|:down|:reset)|\bdrizzle-kit\s+migrate\b/
+/** A Payload CLI command that changes the schema: `migrate`, `migrate:fresh`, `migrate:reset`, `migrate:down`, `migrate:refresh` (not `migrate:create` or `migrate:status`). */
+const MIGRATE_COMMAND = /^migrate(?::(?!create$|status$)[\w-]+)?$/
 
-/** A call in code that runs the migrations: Payload's `payload.db.migrate()`, or a `migrate(` helper. */
-const MIGRATE_CALL = /\bpayload\.db\.migrate\s*\(|\bmigrate\s*\((?<!\bfunction\s*\*?\s*migrate\s*\()/
+/** The same command written in a string (`'payload migrate'`, `drizzle-kit migrate`). */
+const MIGRATE_CLI = /\bpayload(?:-www)?\s+migrate\b(?!:create|:status)|\bdrizzle-kit\s+migrate\b/
 
-/** A string that is that command (`execSync('payload migrate')`, `'npx payload migrate'`), not a mention of it in a message. */
-const MIGRATE_COMMAND = new RegExp(String.raw`(['"\`])\s*(?:(?:npx|bunx|pnpm(?:\s+exec)?|yarn)\s+)?(?:${MIGRATE_CLI.source})`, 'g')
+/** A string that is that command, after env settings or a runner (`'cross-env A=1 payload migrate'`), not a mention of it in a message. */
+const COMMAND_STRING = new RegExp(
+  String.raw`(['"\`])((?:[A-Z_]\w*=\S*\s+|cross-env\s+|npx\s+|bunx\s+|pnpm\s+(?:exec\s+)?|yarn\s+)*)(${MIGRATE_CLI.source})`,
+  'g',
+)
 
-/** Payload's own commands; any other `payload <name>` runs the script the config's `bin` registers under that key. */
-const PAYLOAD_COMMANDS = /^(migrate(:[\w-]+)?|generate:[\w-]+|run|info|jobs:[\w-]+|help|--?[\w-]+)$/
+/** Payload's own commands besides `migrate`: any other `payload <name>` runs the script the config's `bin` registers under that key. */
+const PAYLOAD_COMMANDS = /^(run|info|help|generate:[\w-]+|jobs:[\w-]+)$/
+
+/** A call that may run the migrations: `payload.db.migrate()`, `migrate(`, `migrateFresh(`, `migrateReset(`, `migrateDown(`. */
+const MIGRATE_CALL = /(?:\b[\w$]+\??\.)*\b(?:migrate|migrateFresh|migrateReset|migrateDown|migrateRefresh)\s*\(/g
+
+/** A call that runs a shell command or a process: Node's child_process, execa, Bun's `spawn`. */
+const SHELL_OUT = /\b(exec|execSync|execFile|execFileSync|spawn|spawnSync|execa|execaSync|execaCommand|execaCommandSync)\s*\(/g
+
+/** A tagged template that runs a shell command: Bun's and zx's `$`, execa's. */
+const SHELL_TEMPLATE = /(?:^|[^\w$.])(\$|execa)\s*`/g
+
+/** Over this many files followed from one script without reaching its end, the check can't tell what it runs. */
+export const FILE_LIMIT = 400
 
 /** The extensions an import path may leave out. */
-const EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '.cjs', '/index.ts', '/index.tsx', '/index.js']
+const EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.cts', '.js', '.mjs', '.cjs', '/index.ts', '/index.tsx', '/index.js', '/index.mjs']
 
-/** The files a script runs and how the package's imports resolve: its tsconfig paths and its Payload config's `bin`. */
-interface Scripts {
-  co: Checkout
-  /** the repo's files */
-  known: Set<string>
-  pkg: Package
-  /** tsconfig `paths`: `@/*` → `src/*`, `@payload-config` → `src/payload.config.ts`, as repo paths */
-  aliases: [string, string][]
-  config: string | undefined
-  /** the config's `bin` scripts by key, as repo paths */
-  bin: Map<string, string>
-}
+/** What the check couldn't read; the item gives an error with it, never a pass. */
+class Unreadable extends Error {}
 
-const inPackage = (pkg: Package, path: string) => posix.normalize(pkg.dir === '.' ? path : `${pkg.dir}/${path}`)
-
-/** The repo file an import or a script path names, trying the extensions it may leave out. */
+/** The repo file a path names, trying the extensions an import may leave out. */
 function fileAt(known: Set<string>, base: string) {
-  const stem = base.replace(/\.(m|c)?js$/, '')
-  return [base, ...EXTENSIONS.map(ext => stem + ext)].find(candidate => known.has(candidate))
+  const path = posix.normalize(base)
+  const stem = path.replace(/\.(m|c)?js$/, '')
+  return [path, ...EXTENSIONS.map(ext => stem + ext)].find(candidate => known.has(candidate))
 }
 
-/** The tsconfig `paths` of the package, as `[pattern, target]` repo paths (a `*` kept in both). */
-async function aliasesOf(co: Checkout, pkg: Package): Promise<[string, string][]> {
-  const text = await co.read(inPackage(pkg, 'tsconfig.json'))
-  if (!text) return []
-  const { code, uncommented } = scrub(text)
-  const at = uncommented.search(/"paths"\s*:\s*\{/)
-  if (at < 0) return []
-  const open = code.indexOf('{', at)
-  const close = closingIn(code, open)
-  const paths = uncommented.slice(open, close < 0 ? undefined : close)
-  return [...paths.matchAll(/"([^"]+)"\s*:\s*\[\s*"([^"]+)"/g)].map(match => [match[1] as string, inPackage(pkg, match[2] as string)])
+const inPackage = (pkg: Package, path: string) => posix.normalize(posix.join(pkg.dir, path))
+
+/** The string literal's value, when the expression is just one (a template without `${…}` included). */
+function literal(expression: string) {
+  const match = expression.trim().match(/^(['"`])((?:\\.|(?!\1)[^\\])*)\1$/s)
+  return match && !(match[1] === '`' && match[2]?.includes('${')) ? match[2] : undefined
 }
 
-/** The config's `bin` entries (`{ scriptPath: path.resolve(dirname, 'scripts/seed.ts'), key: 'seed' }`), by key. */
-async function binOf(co: Checkout, known: Set<string>, pkg: Package, config: string | undefined) {
-  const bin = new Map<string, string>()
-  const text = config ? await co.read(config) : undefined
-  if (!config || !text) return bin
-  const { code, uncommented } = scrub(text)
-  for (const match of code.matchAll(/\bbin\s*:\s*\[/g)) {
-    const open = (match.index ?? 0) + match[0].length - 1
-    const close = closingIn(code, open)
-    for (const entry of uncommented.slice(open, close < 0 ? undefined : close).matchAll(/\{[^{}]*\}/g)) {
-      const key = entry[0].match(/\bkey\s*:\s*['"`]([^'"`]+)['"`]/)?.[1]
-      const scriptPath = entry[0].match(/\bscriptPath\s*:\s*((?:[^,}()]|\([^()]*\))*)/)?.[1]
-      const target = scriptPath?.match(/['"`]([^'"`]+)['"`]\s*\)?\s*$/)?.[1]
-      if (!key || !target) continue
-      // relative to the config's folder (`path.resolve(dirname, …)`), else to the package, where the CLI runs
-      const file = fileAt(known, posix.normalize(posix.join(posix.dirname(config), target))) ?? fileAt(known, inPackage(pkg, target))
-      if (file) bin.set(key, file)
+/** The pieces of `uncommented.slice(from, to)` split at its top-level commas (brackets and strings read from `code`). */
+function topLevel(code: string, uncommented: string, from: number, to: number) {
+  const pieces: string[] = []
+  let depth = 0
+  let start = from
+  for (let i = from; i < to; i++) {
+    const char = code[i]
+    if (char === '(' || char === '[' || char === '{') depth++
+    else if (char === ')' || char === ']' || char === '}') depth--
+    else if (char === ',' && depth === 0) {
+      pieces.push(uncommented.slice(start, i))
+      start = i + 1
     }
   }
-  return bin
+  pieces.push(uncommented.slice(start, to))
+  return pieces.map(piece => piece.trim()).filter(Boolean)
 }
 
-async function scriptsOf(co: Checkout, pkg: Package): Promise<Scripts> {
-  const known = new Set(co.files)
-  const aliases = await aliasesOf(co, pkg)
-  const configs = co.files.filter(file => /(^|\/)payload\.config\.[cm]?[tj]s$/.test(file))
-  const aliased = aliases.find(([pattern]) => pattern === '@payload-config')?.[1]
-  // the `@payload-config` alias, else the config nearest the package's folder
-  const config =
-    (aliased && fileAt(known, aliased)) ??
-    configs.filter(file => pkg.dir === '.' || file.startsWith(`${pkg.dir}/`)).sort((a, b) => a.split('/').length - b.split('/').length)[0]
-  return { co, known, pkg, aliases, config, bin: await binOf(co, known, pkg, config) }
-}
+/** A shell command's words, quotes removed (`NODE_OPTIONS="--a --b"` stays one word). */
+const wordsOf = (segment: string) => (segment.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? []).map(word => word.replace(/["']/g, ''))
 
-/** The repo file an import names: a relative path or a tsconfig alias; packages from node_modules are not followed. */
-function resolved(scripts: Scripts, from: string, spec: string) {
-  if (spec.startsWith('.')) return fileAt(scripts.known, posix.normalize(posix.join(posix.dirname(from), spec)))
-  for (const [pattern, target] of scripts.aliases) {
-    const star = pattern.indexOf('*')
-    if (star < 0 ? spec !== pattern : !spec.startsWith(pattern.slice(0, star)) || !spec.endsWith(pattern.slice(star + 1))) continue
-    const file = fileAt(scripts.known, star < 0 ? target : target.replace('*', spec.slice(star, spec.length - (pattern.length - star - 1))))
-    if (file) return file
-  }
-  return undefined
+/** Package managers' flags that take a value (`pnpm --filter www build`). */
+const VALUE_FLAGS = new Set(['--filter', '-F', '--dir', '-C', '--workspace', '-w', '--cwd', '--prefix'])
+
+/** A tsconfig's `paths`, longest prefix first, each with every target as a repo path, and its `baseUrl`. */
+interface Aliases {
+  paths: { prefix: string; suffix: string; wildcard: boolean; targets: string[] }[]
+  baseUrl: string | undefined
 }
 
 /**
- * Where a script file, or a file it imports (statically or with `import()`), runs the migrations, as `path:line
- * call`. The Payload config itself isn't followed: it is the whole app, not the script's work.
+ * Reads what a package's build runs: its scripts, the script files Payload's CLI runs (`payload <bin key>`, `payload run
+ * <file>`) and the files those import. Each file is read once and each script's result kept, so `build` and `ci`
+ * running the same one share it.
  */
-async function migrateIn(scripts: Scripts, entry: string) {
-  const seen = new Set([entry])
-  const queue = [entry]
-  for (let path = queue.shift(); path; path = queue.shift()) {
-    const text = await scripts.co.read(path)
-    if (!text) continue
-    const { code, uncommented } = scrub(text)
-    const call = code.match(MIGRATE_CALL) ?? [...uncommented.matchAll(MIGRATE_COMMAND)].find(match => code[match.index ?? 0] === match[1]) ?? undefined
-    if (call)
-      return `${path}:${lineAt(text, call.index ?? 0)} ${call[0]
-        .replace(/^['"`]\s*/, '')
-        .replace(/\s+/g, ' ')
-        .replace(/\($/, '()')}`
-    for (const match of uncommented.matchAll(/\b(?:from|import|require)\s*\(?\s*['"]([^'"]+)['"]/g)) {
-      const file = resolved(scripts, path, match[1] as string)
-      if (!file || seen.has(file) || file === scripts.config) continue
-      seen.add(file)
-      queue.push(file)
-    }
-  }
-  return undefined
-}
+class Build {
+  readonly known: Set<string>
+  readonly manifest: Record<string, string>
+  /** `payload <key>` and `payload run <file>` the build runs that the check couldn't resolve */
+  readonly unresolved: string[] = []
+  private readonly files = new Map<string, Promise<{ text: string; code: string; uncommented: string } | undefined>>()
+  private readonly entries = new Map<string, Promise<string[] | undefined>>()
+  private readonly active = new Set<string>()
+  private aliases?: Promise<Aliases>
+  private bin?: Promise<{ config: string | undefined; scripts: Map<string, string>; unreadable: string[] }>
 
-/**
- * The build or deploy script that runs Payload's migrations, if one does, following the scripts it calls with their
- * arguments (`pnpm migrate:deploy` → `payload migrate`), and the script files Payload's CLI runs: `payload run
- * <file>`, or `payload <name>` for a script the config's `bin` registers, with the files they import. Content written
- * there lands on whatever database the build reaches.
- */
-async function migratesInBuild(scripts: Scripts) {
-  const manifest = (scripts.pkg.manifest.scripts ?? {}) as Record<string, string>
-  const runs = async (body: string, name: string, depth: number): Promise<string | undefined> => {
-    if (MIGRATE_CLI.test(body)) return ''
-    for (const match of body.matchAll(/\bpayload\s+(?:run\s+(\S+)|([\w:.-]+))/g)) {
-      const file = match[1] ? fileAt(scripts.known, inPackage(scripts.pkg, match[1])) : undefined
-      const key = match[2] && !PAYLOAD_COMMANDS.test(match[2]) ? match[2] : undefined
-      const script = file ?? (key ? scripts.bin.get(key) : undefined)
-      const migrates = script ? await migrateIn(scripts, script) : undefined
-      if (migrates) return ` → payload ${match[1] ? `run ${match[1]}` : key} → ${migrates}`
+  constructor(
+    readonly co: Checkout,
+    readonly pkg: Package,
+    readonly packages: Package[],
+  ) {
+    this.known = new Set(co.files)
+    this.manifest = (pkg.manifest.scripts ?? {}) as Record<string, string>
+  }
+
+  private read(path: string) {
+    let file = this.files.get(path)
+    if (!file) {
+      file = this.co.read(path).then(text => (text === undefined ? undefined : { text, ...scrub(text) }))
+      this.files.set(path, file)
     }
-    if (depth > 3) return undefined
-    for (const call of body.matchAll(/\b(?:pnpm(?:\s+run)?|npm\s+run|yarn(?:\s+run)?|bun\s+run)\s+([\w:.-]+)([^&|;]*)/g)) {
-      const called = call[1] as string
-      if (called === name || manifest[called] === undefined) continue
-      const found = await runs(`${manifest[called]} ${(call[2] ?? '').replace(/^\s*--\s/, ' ')}`, called, depth + 1)
-      if (found !== undefined) return found
+    return file
+  }
+
+  /** The build or deploy script that runs the migrations, as `package.json "name"` and the steps that lead there. */
+  async migrates() {
+    for (const name of Object.keys(this.manifest).filter(script => BUILD_SCRIPT.test(script))) {
+      const steps = await this.command(this.manifest[name] as string, name, 0)
+      if (steps) return [`${this.pkg.dir === '.' ? '' : `${this.pkg.dir}/`}package.json "${name}"`, ...steps].join(' → ')
+    }
+    if (this.unresolved.length)
+      throw new Unreadable(`the build runs ${listed([...new Set(this.unresolved)])}, which the check can't resolve to a script to read`)
+    return undefined
+  }
+
+  /**
+   * The steps by which a shell command runs the migrations: `payload migrate` (none shown), a package script it calls
+   * with its arguments (`pnpm payload build-db`), or a script Payload's CLI runs.
+   */
+  async command(body: string, name: string, depth: number): Promise<string[] | undefined> {
+    for (const segment of body.split(/&&|\|\||[;|\n]/)) {
+      const words = wordsOf(segment)
+      // a package script: `pnpm migrate:deploy`, `npm run build -- --flag`
+      const runner = words.findIndex(word => /^(pnpm|npm|yarn|bun)$/.test(word))
+      if (runner >= 0 && depth <= 3) {
+        let i = runner + 1
+        while (i < words.length && (words[i] === 'run' || words[i] === 'run-script' || (words[i] as string).startsWith('-')))
+          i += VALUE_FLAGS.has(words[i] as string) ? 2 : 1
+        const called = words[i]
+        if (called && called !== name && this.manifest[called] !== undefined) {
+          const args = words.slice(i + 1).filter((word, at) => at > 0 || word !== '--')
+          const steps = await this.command(`${this.manifest[called]} ${args.join(' ')}`, called, depth + 1)
+          if (steps) return steps
+          continue
+        }
+      }
+      const at = words.findIndex(word => /^payload(-www)?$|^drizzle-kit$/.test(posix.basename(word)))
+      if (at < 0) continue
+      const [command, ...rest] = words.slice(at + 1).filter(word => !word.startsWith('-'))
+      if (!command) continue
+      if (MIGRATE_COMMAND.test(command)) return []
+      if (posix.basename(words[at] as string) === 'drizzle-kit') continue
+      const cli = `${posix.basename(words[at] as string)} ${command === 'run' ? `run ${rest[0] ?? ''}` : command}`.trim()
+      let script: string | undefined
+      if (command === 'run') script = rest[0] ? fileAt(this.known, inPackage(this.pkg, rest[0])) : undefined
+      else if (PAYLOAD_COMMANDS.test(command)) continue
+      else {
+        const bin = await this.binOf()
+        script = bin.scripts.get(command)
+        if (!script && bin.unreadable.length) {
+          this.unresolved.push(`${cli} (${bin.config ?? 'its Payload config'}: ${bin.unreadable.join(', ')})`)
+          continue
+        }
+      }
+      if (!script) {
+        this.unresolved.push(
+          command === 'run' ? `${cli} (no such file)` : `${cli} (not in ${(await this.binOf()).config ?? 'a Payload config of the package'}'s bin)`,
+        )
+        continue
+      }
+      const steps = await this.entry(script)
+      if (steps) return [cli, ...steps]
     }
     return undefined
   }
-  for (const name of Object.keys(manifest).filter(script => BUILD_SCRIPT.test(script))) {
-    const found = await runs(manifest[name] as string, name, 0)
-    if (found !== undefined) return `${scripts.pkg.dir === '.' ? '' : `${scripts.pkg.dir}/`}package.json "${name}"${found}`
+
+  /** Where a script file, or a file it imports, runs the migrations: each script's result is kept. */
+  async entry(path: string): Promise<string[] | undefined> {
+    // a script that runs itself again (`execSync('payload build-db')` in build-db) adds nothing on the way round
+    if (this.active.has(path)) return undefined
+    let result = this.entries.get(path)
+    if (!result) {
+      this.active.add(path)
+      result = this.follow(path).finally(() => this.active.delete(path))
+      this.entries.set(path, result)
+    }
+    return result
   }
-  return undefined
+
+  /** The file and what it imports, breadth first, up to {@link FILE_LIMIT} files; the Payload config isn't followed, it is the whole app. */
+  private async follow(entry: string) {
+    const { config } = await this.binOf()
+    const seen = new Set([entry])
+    const queue = [entry]
+    for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+      const file = await this.read(path)
+      if (!file) continue
+      const steps = await this.runsIn(path, file)
+      if (steps) return steps
+      for (const match of file.uncommented.matchAll(/\b(?:from|import|require)\s*\(?\s*['"]([^'"\n]+)['"]/g)) {
+        const next = await this.resolve(path, match[1] as string)
+        if (!next || seen.has(next) || next === config) continue
+        if (seen.size >= FILE_LIMIT) throw new Unreadable(`${entry} imports over ${FILE_LIMIT} files: the check stopped before reading what it runs`)
+        seen.add(next)
+        queue.push(next)
+      }
+    }
+    return undefined
+  }
+
+  /** The steps by which this one file runs the migrations: a call, a command in a string, or a shell-out. */
+  private async runsIn(path: string, { text, code, uncommented }: { text: string; code: string; uncommented: string }) {
+    const where = (index: number) => `${path}:${lineAt(text, index)}`
+    for (const match of code.matchAll(MIGRATE_CALL)) {
+      const index = match.index ?? 0
+      if (/\bfunction\s*\*?\s*$/.test(code.slice(Math.max(0, index - 30), index))) continue
+      // a method's definition (`async migrate(args) {`, `migrate(): Promise<void> {`), not a call
+      const close = closingIn(code, index + match[0].length - 1)
+      if (close > 0 && /^\s*(?:\{|:[^;\n=?]*\{)/.test(code.slice(close + 1, close + 200))) continue
+      return [`${where(index)} ${match[0].replace(/\s+/g, '').replace(/\($/, '()')}`]
+    }
+    // shell-outs: every string in the call's arguments, as one command (`spawn('payload', ['migrate'])`)
+    const shells: { index: number; callee: string; body: string }[] = []
+    for (const match of code.matchAll(SHELL_OUT)) {
+      const open = (match.index ?? 0) + match[0].length - 1
+      const close = closingIn(code, open)
+      // the command and its arguments, not the options object (`{ stdio: 'inherit' }`)
+      const args = topLevel(code, uncommented, open + 1, close < 0 ? code.length : close).filter(arg => !arg.startsWith('{'))
+      const strings = args.flatMap(arg => [...arg.matchAll(/'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"|`((?:\\.|[^`\\])*)`/g)])
+      shells.push({ index: match.index ?? 0, callee: match[1] as string, body: strings.map(string => string[1] ?? string[2] ?? string[3]).join(' ') })
+    }
+    for (const match of uncommented.matchAll(SHELL_TEMPLATE)) {
+      const tick = (match.index ?? 0) + match[0].length - 1
+      if (code[tick] !== '`') continue
+      const end = uncommented.indexOf('`', tick + 1)
+      shells.push({ index: tick, callee: `${match[1]}\``, body: uncommented.slice(tick + 1, end < 0 ? undefined : end) })
+    }
+    for (const shell of shells) {
+      const steps = await this.command(shell.body, '', 0)
+      if (steps)
+        return [
+          `${where(shell.index)} ${shell.callee.replace(/`$/, '``')}${shell.callee.endsWith('`') ? '' : '()'}`,
+          ...(steps.length ? steps : [shell.body.replace(/\s+/g, ' ').trim().slice(0, 60)]),
+        ]
+    }
+    // a string that is the command, run elsewhere (`const command = 'cross-env A=1 payload migrate'`)
+    for (const match of uncommented.matchAll(COMMAND_STRING)) {
+      if (code[match.index ?? 0] === match[1]) return [`${where(match.index ?? 0)} ${match[3]}`]
+    }
+    return undefined
+  }
+
+  /** The repo file an import names: a relative path, a tsconfig alias or a path under `baseUrl`; packages from node_modules aren't followed. */
+  private async resolve(from: string, spec: string) {
+    if (spec.startsWith('.')) return fileAt(this.known, posix.join(posix.dirname(from), spec))
+    if (spec.startsWith('node:') || spec.startsWith('/')) return undefined
+    const aliases = await this.aliasesOf()
+    const alias = aliases.paths.find(({ prefix, suffix, wildcard }) =>
+      wildcard ? spec.startsWith(prefix) && spec.endsWith(suffix) && spec.length >= prefix.length + suffix.length : spec === prefix,
+    )
+    if (alias) {
+      const matched = alias.wildcard ? spec.slice(alias.prefix.length, spec.length - alias.suffix.length) : ''
+      for (const target of alias.targets) {
+        const file = fileAt(this.known, target.replace('*', matched))
+        if (file) return file
+      }
+    }
+    return aliases.baseUrl === undefined ? undefined : fileAt(this.known, posix.join(aliases.baseUrl, spec))
+  }
+
+  private aliasesOf() {
+    this.aliases ??= this.tsconfig(inPackage(this.pkg, 'tsconfig.json'), 0).then(({ paths, pathsDir, baseUrl }) => ({
+      baseUrl,
+      paths: Object.entries(paths ?? {})
+        .map(([pattern, targets]) => {
+          const star = pattern.indexOf('*')
+          const base = baseUrl ?? pathsDir ?? '.'
+          return {
+            prefix: star < 0 ? pattern : pattern.slice(0, star),
+            suffix: star < 0 ? '' : pattern.slice(star + 1),
+            wildcard: star >= 0,
+            targets: targets.map(target => posix.join(base, target)),
+          }
+        })
+        .sort((a, b) => b.prefix.length - a.prefix.length),
+    }))
+    return this.aliases
+  }
+
+  /** A tsconfig's `paths` and `baseUrl`, its `extends` chain followed (a later file replaces an earlier one's). */
+  private async tsconfig(path: string, depth: number): Promise<{ paths?: Record<string, string[]>; pathsDir?: string; baseUrl?: string }> {
+    const text = await this.co.read(path)
+    if (text === undefined) return {}
+    let json: { extends?: string | string[]; compilerOptions?: { paths?: Record<string, string[]>; baseUrl?: string } }
+    try {
+      json = JSON.parse(scrub(text).uncommented.replace(/,(\s*[}\]])/g, '$1'))
+    } catch (error) {
+      throw new Unreadable(`${path} can't be read as JSON (${error instanceof Error ? error.message : String(error)}), so its import aliases aren't known`)
+    }
+    let merged: { paths?: Record<string, string[]>; pathsDir?: string; baseUrl?: string } = {}
+    if (depth < 5)
+      for (const spec of [json.extends ?? []].flat()) {
+        // a preset from node_modules (`@tsconfig/strictest`) isn't in the repo; a workspace package's is
+        const workspace = this.packages.find(pkg => spec === pkg.name || spec.startsWith(`${pkg.name}/`))
+        const base = spec.startsWith('.')
+          ? posix.join(posix.dirname(path), spec)
+          : workspace
+            ? posix.join(workspace.dir, spec.slice(workspace.name.length))
+            : undefined
+        const file =
+          base && [base, `${base}.json`, `${base}/tsconfig.json`].map(candidate => posix.normalize(candidate)).find(candidate => this.known.has(candidate))
+        if (file) merged = { ...merged, ...(await this.tsconfig(file, depth + 1)) }
+      }
+    const options = json.compilerOptions ?? {}
+    if (options.baseUrl !== undefined) merged.baseUrl = posix.join(posix.dirname(path), options.baseUrl)
+    if (options.paths) merged = { ...merged, paths: options.paths, pathsDir: posix.dirname(path) }
+    return merged
+  }
+
+  /** The package's Payload config (its `@payload-config` alias, else the one this package owns) and its `bin` scripts by key. */
+  binOf() {
+    this.bin ??= (async () => {
+      const aliased = (await this.aliasesOf()).paths.find(alias => !alias.wildcard && alias.prefix === '@payload-config')
+      const owned = this.co.files
+        .filter(file => /(^|\/)payload\.config\.[cm]?[tj]s$/.test(file) && ownerOf(file, this.packages) === this.pkg)
+        .sort((a, b) => a.split('/').length - b.split('/').length)
+      const config = aliased?.targets.map(target => fileAt(this.known, target)).find(Boolean) ?? owned[0]
+      const scripts = new Map<string, string>()
+      const unreadable: string[] = []
+      const file = config ? await this.read(config) : undefined
+      if (config && file) this.binEntries(config, file, scripts, unreadable)
+      return { config, scripts, unreadable }
+    })()
+    return this.bin
+  }
+
+  /** Reads the config's `bin: [...]`: objects, a constant array or object of the same file, spread or not. */
+  private binEntries(config: string, file: { text: string; code: string; uncommented: string }, scripts: Map<string, string>, unreadable: string[]) {
+    const { text, code, uncommented } = file
+    const line = (index: number) => `:${lineAt(text, index)}`
+    /** The span of a constant's value in this file (`const BIN = [`, `const seed: BinScript = {`). */
+    const constant = (name: string) => {
+      const match = code.match(new RegExp(`\\b(?:const|let|var)\\s+${name.replace(/\$/g, '\\$')}\\s*(?::[^=]+)?=\\s*`))
+      if (!match) return undefined
+      const start = (match.index ?? 0) + match[0].length
+      const close = /[[{]/.test(code[start] ?? '') ? closingIn(code, start) : -1
+      return close < 0 ? undefined : { open: start, close }
+    }
+    const readArray = (open: number, close: number, depth: number) => {
+      let at = open + 1
+      for (const piece of topLevel(code, uncommented, open + 1, close)) {
+        const index = uncommented.indexOf(piece, at)
+        at = index + piece.length
+        const name = piece.replace(/^\.\.\./, '').trim()
+        const value = /^[A-Za-z_$][\w$]*$/.test(name) ? constant(name) : undefined
+        if (piece.startsWith('{')) readEntry(index, closingIn(code, index), depth)
+        else if (value && code[value.open] === '[' && piece.startsWith('...') && depth < 3) readArray(value.open, value.close, depth + 1)
+        else if (value && code[value.open] === '{' && !piece.startsWith('...')) readEntry(value.open, value.close, depth)
+        else unreadable.push(`${line(index)} bin entry ${piece.slice(0, 40)}`)
+      }
+    }
+    const readEntry = (open: number, close: number, depth: number) => {
+      const fields = new Map(
+        topLevel(code, uncommented, open + 1, close).map(field => {
+          const colon = field.indexOf(':')
+          return [colon < 0 ? field : field.slice(0, colon).trim(), colon < 0 ? field : field.slice(colon + 1).trim()] as const
+        }),
+      )
+      const key = literal(fields.get('key') ?? '')
+      const path = this.scriptPath(config, uncommented, fields.get('scriptPath') ?? '', depth)
+      if (key && path) scripts.set(key, path)
+      else
+        unreadable.push(`${line(open)} bin entry ${key ? `"${key}"'s scriptPath ${(fields.get('scriptPath') ?? '').slice(0, 60)}` : 'without a literal key'}`)
+    }
+    let found = false
+    for (const match of code.matchAll(/\bbin\s*:\s*/g)) {
+      found = true
+      const start = (match.index ?? 0) + match[0].length
+      const name = code.slice(start).match(/^[A-Za-z_$][\w$]*/)?.[0]
+      const value = code[start] === '[' ? { open: start, close: closingIn(code, start) } : name ? constant(name) : undefined
+      if (value && value.close > 0 && code[value.open] === '[') readArray(value.open, value.close, 0)
+      else unreadable.push(`${line(start)} bin ${(uncommented.slice(start).match(/^[^,}\n]*/)?.[0] ?? '').slice(0, 40).trim()}`)
+    }
+    // `bin,` shorthand or a config spread from elsewhere: nothing the check can read
+    if (!found && /\bbin\s*[,}]/.test(code)) unreadable.push('bin given by name')
+  }
+
+  /**
+   * The repo file a `scriptPath` names: `path.resolve(dirname, 'endpoints', 'run.ts')`, `path.join(__dirname, …)`,
+   * `fileURLToPath(new URL('./run.ts', import.meta.url))`, `` `${dirname}/run.ts` ``, a literal (from the package, where
+   * the CLI runs, or the config's folder), or a constant of the config holding one of those.
+   */
+  private scriptPath(config: string, uncommented: string, expression: string, depth: number): string | undefined {
+    const dir = posix.dirname(config)
+    const value = expression.replace(/\s+as\s+string\s*$/, '').trim()
+    const plain = literal(value)
+    if (plain !== undefined) return fileAt(this.known, inPackage(this.pkg, plain)) ?? fileAt(this.known, posix.join(dir, plain))
+    const url = value.match(/^(?:fileURLToPath\s*\(\s*)?new\s+URL\s*\(\s*(['"`][^'"`]+['"`])\s*,\s*import\.meta\.url\s*\)\s*\)?(?:\.pathname)?$/)
+    if (url) return fileAt(this.known, posix.join(dir, literal(url[1] as string) as string))
+    const template = value.match(/^`\$\{\s*([\w$.]+)\s*\}\/([^`$]+)`$/)
+    if (template) return this.isConfigDir(template[1] as string, uncommented) ? fileAt(this.known, posix.join(dir, template[2] as string)) : undefined
+    const call = value.match(/^(?:path\.|posix\.)?(?:resolve|join)\s*\(([^]*)\)$/)
+    if (call) {
+      const args = (call[1] as string).split(',').map(arg => arg.trim())
+      const parts = args.map(literal)
+      if (parts.every(part => part !== undefined)) return fileAt(this.known, inPackage(this.pkg, posix.join(...(parts as string[]))))
+      const rest = parts.slice(1)
+      if (!rest.every(part => part !== undefined)) return undefined
+      if (this.isConfigDir(args[0] as string, uncommented)) return fileAt(this.known, posix.join(dir, ...(rest as string[])))
+      if (/^process\.cwd\(\)$/.test(args[0] as string)) return fileAt(this.known, inPackage(this.pkg, posix.join('.', ...(rest as string[]))))
+      return undefined
+    }
+    const name = value.match(/^[A-Za-z_$][\w$]*$/)?.[0]
+    const defined = name && uncommented.match(new RegExp(`\\bconst\\s+${name.replace(/\$/g, '\\$')}\\s*(?::[^=]+)?=\\s*([^\\n;]+)`))?.[1]
+    return defined && depth < 3 ? this.scriptPath(config, uncommented, defined, depth + 1) : undefined
+  }
+
+  /** `dirname`, `__dirname`, `import.meta.dirname`, or `path.dirname(…)` of this file, written out or through constants. */
+  private isConfigDir(expression: string, uncommented: string, depth = 0): boolean {
+    const value = this.constantOf(expression, uncommented, depth)
+    if (/^(__dirname|import\.meta\.dirname)$/.test(value)) return true
+    const inner = value.match(/^(?:path\.|posix\.)?dirname\s*\(([^]*)\)$/)?.[1]
+    return inner !== undefined && this.isConfigFile(inner, uncommented, depth)
+  }
+
+  /** `import.meta.url`, `__filename`, `fileURLToPath(import.meta.url)`, or a constant holding one. */
+  private isConfigFile(expression: string, uncommented: string, depth: number): boolean {
+    const value = this.constantOf(expression, uncommented, depth)
+    return /^(?:fileURLToPath\s*\(\s*)?(?:import\.meta\.url|import\.meta\.filename|__filename)\s*\)?$/.test(value)
+  }
+
+  /** The expression, or what the constant it names is set to in the config (`const filename = …`), a few names deep. */
+  private constantOf(expression: string, uncommented: string, depth: number): string {
+    const value = expression.trim()
+    if (depth >= 3 || !/^[A-Za-z_$][\w$]*$/.test(value)) return value
+    const defined = uncommented.match(new RegExp(`\\bconst\\s+${value.replace(/\$/g, '\\$')}\\s*(?::[^=]+)?=\\s*([^\\n;]+)`))?.[1]
+    return defined ? this.constantOf(defined, uncommented, depth + 1) : value
+  }
 }
 
 /**
@@ -316,9 +599,10 @@ export default function contentNotInMigrations(ctx: Context): Promise<Outcome> {
     const migrations = (await migrationsOf(co)).filter(migration => migration.kind === 'payload')
     if (migrations.length === 0) return { na: `no Payload migrations in ${co.where}` }
     const packages = await packagesOf(co)
+    // each package's build read once, for all its migrations
     const inBuild = new Map<Package | undefined, Promise<string | undefined>>()
     const builds = (pkg: Package | undefined) => {
-      if (!inBuild.has(pkg)) inBuild.set(pkg, pkg ? scriptsOf(co, pkg).then(migratesInBuild) : Promise.resolve(undefined))
+      if (!inBuild.has(pkg)) inBuild.set(pkg, pkg ? new Build(co, pkg, packages).migrates() : Promise.resolve(undefined))
       return inBuild.get(pkg)
     }
     const hits: string[] = []
@@ -330,7 +614,14 @@ export default function contentNotInMigrations(ctx: Context): Promise<Outcome> {
       const chars = copyIn(migration.text) + imported.chars
       if (chars < COPY_LIMIT) continue
       content++
-      const problems = problemsOf(migration.text, await builds(ownerOf(migration.path, packages)))
+      let build: string | undefined
+      try {
+        build = await builds(ownerOf(migration.path, packages))
+      } catch (error) {
+        if (error instanceof Unreadable) return { error: `${migration.path} writes content, and whether the build runs it can't be told: ${error.message}` }
+        throw error
+      }
+      const problems = problemsOf(migration.text, build)
       if (problems.length) hits.push(`${migration.path}${write} (${chars.toLocaleString('en')} characters of copy): ${problems.join(', ')}`)
     }
     if (hits.length) return { fail: `${plural(hits.length, 'content migration')} not written the way an editor would: ${listed(hits)}` }

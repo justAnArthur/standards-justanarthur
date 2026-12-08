@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { nextApp, runner } from '../../fixture.ts'
-import check, { copyIn, problemsOf } from './check.ts'
+import { nextApp, pkg, runner } from '../../fixture.ts'
+import check, { copyIn, FILE_LIMIT, problemsOf } from './check.ts'
 
 const run = runner(check)
 /** Migrations run by hand (`payload migrate`), not by the build. */
@@ -214,7 +214,7 @@ test('junk: a Payload bin script the build runs that migrates, itself or through
     'src/scripts/release.ts':
       "import { execSync } from 'node:child_process'\nexport const script = () => execSync('npx payload migrate', { stdio: 'inherit' })\n",
   })
-  expect(shelled.evidence).toContain('→ payload release → src/scripts/release.ts:2 npx payload migrate)')
+  expect(shelled.evidence).toContain('→ payload release → src/scripts/release.ts:2 execSync() → npx payload migrate)')
 })
 
 test("a Payload bin script the build runs that doesn't migrate passes", async () => {
@@ -231,4 +231,180 @@ test("a Payload bin script the build runs that doesn't migrate passes", async ()
     'src/endpoints/build/plan.ts': 'export function migrate(names) {\n  return names\n}\nexport const pendingMigrations = (ran) => ran.docs\n',
   })
   expect(outcome).toEqual({ state: 'pass', evidence: '1 migration, 1 writing content: each keeps edits, validates and runs outside the build' })
+})
+
+/** A site whose Payload config (`src/payload.config.ts`) is given whole, with the guarded content migration. */
+const site = (scripts: Record<string, string>, config: string[], files: Record<string, string> = {}) => ({
+  'package.json': nextApp({ dependencies: { payload: '3.94.1' }, scripts }),
+  'tsconfig.json': '{ "compilerOptions": { "paths": { "@payload-config": ["./src/payload.config.ts"], "@/*": ["./src/*"] } } }\n',
+  'src/payload.config.ts': [
+    "import path from 'node:path'",
+    "import { fileURLToPath } from 'node:url'",
+    // as Payload's templates write it
+    'const filename = fileURLToPath(import.meta.url)',
+    'const dirname = path.dirname(filename)',
+    ...config,
+  ].join('\n'),
+  'src/migrations/20260921_120000_legal_pages_v1.ts': guarded,
+  ...files,
+})
+const migrates = 'export const script = async (config) => {\n  const payload = await getPayload({ config })\n  await payload.db.migrate()\n}\n'
+
+test('junk: bin entries in the forms configs write them, and flags before the key, still resolve', async () => {
+  const cases: [Record<string, string>, string[], string][] = [
+    [
+      { ci: 'payload build-db' },
+      ["export default buildConfig({ bin: [{ key: 'build-db', scriptPath: path.resolve(dirname, '..', 'scripts', 'build-db.ts') }] })"],
+      'scripts/build-db.ts',
+    ],
+    [
+      { ci: 'payload build-db' },
+      ["export default buildConfig({ bin: [{ scriptPath: fileURLToPath(new URL('./scripts/build-db.ts', import.meta.url)), key: 'build-db' }] })"],
+      'src/scripts/build-db.ts',
+    ],
+    [
+      { ci: 'payload build-db' },
+      [
+        "const shared = [{ key: 'build-db', scriptPath: `${dirname}/scripts/build-db.ts` }]",
+        'const BIN = [...shared]',
+        'export default buildConfig({ bin: BIN })',
+      ],
+      'src/scripts/build-db.ts',
+    ],
+    [
+      { ci: 'payload --disable-transpile build-db' },
+      ["const buildDb = { key: 'build-db', scriptPath: path.join(__dirname, 'scripts/build-db.ts') }", 'export default buildConfig({ bin: [buildDb] })'],
+      'src/scripts/build-db.ts',
+    ],
+    [
+      { ci: 'payload-www build-db' },
+      ["export default buildConfig({ bin: [{ key: 'build-db', scriptPath: './src/scripts/build-db.ts' }] })"],
+      'src/scripts/build-db.ts',
+    ],
+  ]
+  for (const [scripts, config, file] of cases) {
+    const outcome = await run(site(scripts, config, { [file]: migrates }))
+    expect(outcome.evidence).toContain(`→ ${file}:3 payload.db.migrate())`)
+  }
+})
+
+test("a bin key or run file the build calls that can't be resolved is an error, not a pass", async () => {
+  const imported = await run(
+    site({ 'vercel-build': 'pnpm payload build-db && next build', payload: 'payload' }, [
+      "import { bin } from './bin'",
+      'export default buildConfig({ bin: bin })',
+    ]),
+  )
+  expect(imported.state).toBe('error')
+  expect(imported.evidence).toContain('payload build-db (src/payload.config.ts: :6 bin bin)')
+  const missing = await run(site({ ci: 'payload run scripts/missing.ts && next build' }, ['export default buildConfig({})']))
+  expect(missing).toEqual({
+    state: 'error',
+    evidence:
+      "src/migrations/20260921_120000_legal_pages_v1.ts writes content, and whether the build runs it can't be told: the build runs payload run scripts/missing.ts (no such file), which the check can't resolve to a script to read",
+  })
+  const unknown = await run(
+    site({ ci: 'payload build-db' }, ["export default buildConfig({ bin: [{ key: 'seed', scriptPath: path.resolve(dirname, 'seed.ts') }] })"], {
+      'src/seed.ts': 'export const script = () => {}\n',
+    }),
+  )
+  expect(unknown.evidence).toContain("payload build-db (not in src/payload.config.ts's bin)")
+})
+
+test('junk: migrateFresh(), spawn arguments, a command behind cross-env and a package script run from code count', async () => {
+  const bin = ["export default buildConfig({ bin: [{ key: 'release', scriptPath: path.resolve(dirname, 'release.ts') }] })"]
+  const bodies: [string, string, Record<string, string>?][] = [
+    [
+      'export const script = async (payload) => {\n  await payload.db.migrateFresh({ forceAcceptWarning: true })\n}\n',
+      'src/release.ts:2 payload.db.migrateFresh()',
+    ],
+    [
+      "import { spawnSync } from 'node:child_process'\nexport const script = () => spawnSync('payload', ['migrate'], { stdio: 'inherit' })\n",
+      'src/release.ts:2 spawnSync() → payload migrate',
+    ],
+    [
+      "export const script = () => execSync('cross-env NODE_OPTIONS=--no-deprecation payload migrate')\n",
+      'src/release.ts:1 execSync() → cross-env NODE_OPTIONS=--no-deprecation payload migrate',
+    ],
+    [
+      "export const script = () => execSync('pnpm db:deploy', { stdio: 'inherit' })\n",
+      'src/release.ts:1 execSync() → pnpm db:deploy',
+      { 'db:deploy': 'payload migrate' },
+    ],
+  ]
+  for (const [body, step, more] of bodies) {
+    const outcome = await run(site({ ci: 'payload release', ...more }, bin, { 'src/release.ts': body }))
+    expect(outcome.evidence).toContain(`→ payload release → ${step})`)
+  }
+})
+
+test("methods named migrate, the Payload config and import cycles don't count as the build migrating", async () => {
+  const outcome = await run(
+    site(
+      { ci: 'payload build-db && next build' },
+      [
+        "export default buildConfig({ bin: [{ key: 'build-db', scriptPath: path.resolve(dirname, 'build/run.ts') }],",
+        '  onInit: async (payload) => { if (process.env.MIGRATE) await payload.db.migrate() },',
+        '})',
+      ],
+      {
+        'src/build/run.ts': "import config from '@payload-config'\nimport { Steps } from './steps'\nexport const script = () => new Steps().plan(config)\n",
+        'src/build/steps.ts': [
+          "import { script } from './run'",
+          'export class Steps {',
+          '  async migrate(names: string[]): Promise<void> {',
+          '    return void names',
+          '  }',
+          '  plan = (config) => ({ migrate(): void {}, config })',
+          '}',
+        ].join('\n'),
+      },
+    ),
+  )
+  expect(outcome).toEqual({ state: 'pass', evidence: '1 migration, 1 writing content: each keeps edits, validates and runs outside the build' })
+})
+
+test('junk: imports resolve through tsconfig extends, baseUrl and the longest matching alias, trying each target', async () => {
+  const outcome = await run({
+    ...site({ ci: 'payload build-db' }, ["export default buildConfig({ bin: [{ key: 'build-db', scriptPath: path.resolve(dirname, 'run.ts') }] })"], {
+      'tsconfig.base.json':
+        '{\n  // shared\n  "compilerOptions": { "baseUrl": "src", "paths": { "@lib/*": ["missing/*", "lib/*"], "@lib/deploy/*": ["deploy/*"], "@payload-config": ["payload.config.ts"] }, },\n}\n',
+      'tsconfig.json': '{ "extends": "./tsconfig.base.json" }\n',
+      'src/run.ts':
+        "import { step } from '@lib/deploy/step'\nimport { log } from '@lib/log'\nimport { other } from 'util/other'\nexport const script = () => step()\n",
+      'src/lib/deploy/step.ts': 'export const step = () => {}\n',
+      'src/lib/log.ts': 'export const log = () => {}\n',
+      'src/util/other.ts': 'export const other = () => {}\n',
+      'src/deploy/step.ts': 'export const step = (payload) => payload.db.migrate()\n',
+    }),
+  })
+  expect(outcome.evidence).toContain('→ payload build-db → src/deploy/step.ts:1 payload.db.migrate())')
+})
+
+test("junk: in a monorepo, an app's build runs the bin of its own Payload config, not the repo's shallowest", async () => {
+  const outcome = await run({
+    'package.json': pkg({ private: true, scripts: { build: 'payload build-db' } }),
+    'payload.config.ts': "export default buildConfig({ bin: [{ key: 'build-db', scriptPath: './noop.ts' }] })\n",
+    'noop.ts': 'export const script = () => {}\n',
+    'apps/www/package.json': nextApp({ dependencies: { payload: '3.94.1' }, scripts: { ci: 'payload build-db && next build' } }),
+    'apps/www/payload.config.ts': "export default buildConfig({ bin: [{ key: 'build-db', scriptPath: './scripts/build-db.ts' }] })\n",
+    'apps/www/scripts/build-db.ts': migrates,
+    'apps/www/migrations/20260921_120000_legal_pages_v1.ts': guarded,
+  })
+  expect(outcome.evidence).toContain(
+    'runs in the deploy build (apps/www/package.json "ci" → payload build-db → apps/www/scripts/build-db.ts:3 payload.db.migrate())',
+  )
+})
+
+test('a bin script importing more files than the limit is an error, not a pass', async () => {
+  const many = Object.fromEntries(Array.from({ length: FILE_LIMIT + 1 }, (_, i) => [`src/steps/step${i}.ts`, `export const step${i} = () => ${i}\n`]))
+  const entry = Array.from({ length: FILE_LIMIT + 1 }, (_, i) => `import { step${i} } from './steps/step${i}'`).join('\n')
+  const outcome = await run(
+    site({ ci: 'payload build-db' }, ["export default buildConfig({ bin: [{ key: 'build-db', scriptPath: path.resolve(dirname, 'run.ts') }] })"], {
+      'src/run.ts': entry,
+      ...many,
+    }),
+  )
+  expect(outcome.state).toBe('error')
+  expect(outcome.evidence).toContain(`src/run.ts imports over ${FILE_LIMIT} files`)
 })
