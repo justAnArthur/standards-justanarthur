@@ -1,0 +1,30 @@
+id: no-forked-library
+version: 1
+title: Components come from the org library, not a local copy of it
+label: forked library
+why: >-
+  An app that depends on @utegsk/ui or @justanarthur/modo-ui and defines its own Button, Badge, Card, Tabs or
+  Accordion has forked the library: its copy drifts from the design system, misses the library's fixes and
+  accessibility work, and two components with one name end up on the same page. The check reads the component names
+  the library exports (its installed package.json entry and the d.ts files it re-exports, or its source when it is a
+  workspace package; never a node_modules above the repo's root) and fails each `export function|const|class <Name>`
+  (or `export { Name }`) in the app's deployed source that has a library name and isn't built on the library: the file
+  uses no component it imports from it, or sits in a primitives folder (`ui/`, `primitives/`). An import nobody uses
+  counts as none. Names an app gives its own parts (Header, Footer, Logo, Link, Nav…) count only when the component
+  copies the library's: two of its props, its variants function, or a mention of the library. Re-exports, wrappers
+  that use the same name, `dynamic()` loaders and sections composed of library components pass. An app without one of
+  the libraries is n/a; one whose library can't be read is an error.
+applies_to: [repo]
+group: components
+tags: [code, structure]
+severity: should
+strength: substance
+scope: repo
+fix: propose
+layer: site
+sources:
+  - { title: "Node.js: package entry points (exports)", url: "https://nodejs.org/api/packages.html#package-entry-points" }
+  - { title: "TypeScript: modules (re-exports)", url: "https://www.typescriptlang.org/docs/handbook/modules/reference.html" }
+owner_role: engineering
+check:
+  kind: script

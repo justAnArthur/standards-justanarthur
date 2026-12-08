@@ -9,6 +9,7 @@ justAnArthur's own standards, as a pack source for [just-standards](https://gith
 | `ai-ready` | Agent conventions: the design system written down, a brand folder with a README, where content comes from, which folder is which site |
 | `brand-media` | An og:video loop for link previews, made from the brand assets |
 | `stack` | What apps are built with: Bun (install, run, test, lint, fmt), strict TypeScript, Next.js + React or Preact on Bun, UnoCSS, modo-ui + Base UI, Tauri 2, Drizzle, Vercel Blob, Better Auth, Resend, next-intl, zod-validated env, Vercel Observability |
+| `integrity` | Root-cause fixes, so a workaround can't merge unnoticed: no local fork of the org's component library, no check silenced without a reason, no `as any`, overrides within their parents' major, secrets that fail when missing, verified TLS, migrations that throw instead of skipping and carry no site copy, no rate limit in one serverless instance's memory, previews apart from production's storage and database |
 
 ## Use it
 

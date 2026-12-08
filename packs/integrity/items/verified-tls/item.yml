@@ -1,0 +1,29 @@
+id: verified-tls
+version: 1
+title: TLS connections verify the certificate
+label: verified TLS
+why: >-
+  A connection that encrypts without checking the server's certificate can be intercepted by anyone on the path, who
+  then reads and changes database rows, API keys and customer data in flight. The threshold is no code or config a
+  deployment uses (tests and fixtures aside) that turns verification off: `rejectUnauthorized: false` or a value a
+  setting can switch off, `NODE_TLS_REJECT_UNAUTHORIZED=0` (code, scripts, Dockerfiles, env examples), a Postgres
+  `sslmode` of no-verify, prefer or allow, or require without `sslrootcert` in the same URL (libpq, psql and
+  node-postgres 9 don't check the certificate under require; node-postgres 8 reads it as verify-full unless
+  `uselibpqcompat` is on), `uselibpqcompat` itself, postgres.js `ssl: 'require'`, a `checkServerIdentity` that accepts
+  anything, npm's `strict-ssl=false`, and plain text to a remote host: `sslmode=disable` in a URL whose host isn't
+  local, or `ssl: false` with no local host beside it.
+applies_to: [repo]
+group: tls
+tags: [security]
+severity: must
+strength: substance
+scope: repo
+fix: auto
+layer: site
+sources:
+  - { title: "Node.js: tls.connect (rejectUnauthorized)", url: "https://nodejs.org/api/tls.html#tlsconnectoptions-callback" }
+  - { title: "PostgreSQL: SSL support (sslmode)", url: "https://www.postgresql.org/docs/current/libpq-ssl.html" }
+  - { title: "node-postgres: SSL", url: "https://node-postgres.com/features/ssl" }
+owner_role: engineering
+check:
+  kind: script

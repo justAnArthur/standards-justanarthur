@@ -1,0 +1,27 @@
+id: previews-isolated
+version: 1
+title: Previews don't share production's storage or database
+label: isolated previews
+why: >-
+  A storage folder or bucket written into the code is the same for every environment: a preview deployment then
+  uploads into, overwrites and deletes production's files, and a database URL in the code does the same to its rows.
+  The check fails a storage adapter (`@payloadcms/storage-*`, the cloud-storage plugin, an org `payload-storage-*`),
+  its options read through a variable, a helper of the file or a spread too, given its folder as a literal (alone, as
+  the fallback of a variable, or held in a constant of the file, one imported from the repo, or a helper's return), or its bucket or container as a literal when the account (endpoint, credentials, token, URL) doesn't
+  come from each environment; and a database URL whose host isn't local, written in source a deployment runs (the
+  host is named, never the credentials).
+applies_to: [website, repo]
+group: config
+tags: [ops, security]
+severity: must
+strength: substance
+scope: repo
+fix: auto
+layer: site
+sources:
+  - { title: "Vercel: environments", url: "https://vercel.com/docs/deployments/environments" }
+  - { title: "Vercel: environment variables", url: "https://vercel.com/docs/environment-variables" }
+  - { title: "Payload: storage adapters", url: "https://payloadcms.com/docs/upload/storage-adapters" }
+owner_role: engineering
+check:
+  kind: script

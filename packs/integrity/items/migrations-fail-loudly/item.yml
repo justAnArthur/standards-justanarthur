@@ -1,0 +1,28 @@
+id: migrations-fail-loudly
+version: 1
+title: Migrations that can't run throw
+label: loud migrations
+why: >-
+  A migration that skips its work quietly is recorded as applied though it did nothing: the schema or data change
+  never happens on that database, and nothing says so until a page breaks. The check reads every Payload migration (a
+  file under `migrations/` exporting `up`) and Drizzle migrator script and fails, outside callbacks: an `if (…)` that
+  returns nothing (or `process.exit(0)`) on the environment (an env read, VERCEL, NODE_ENV, CI) or a missing setting
+  (`!payload.config…`, a missing secret, token, bucket or adapter); the work wrapped in `if (<env>) { … }` with no else
+  that throws, or behind `process.env.X && (await …)`; a `catch` around a write, or a write's `.catch(() => {})`,
+  that doesn't rethrow; and an `up` that returns before doing anything. `return work()` and
+  guards on the data (`if (!global.config) return`) pass, and a Drizzle migrator may skip previews
+  (`VERCEL_ENV === 'preview'`).
+applies_to: [repo]
+group: migrations
+tags: [ops]
+severity: must
+strength: substance
+scope: repo
+fix: propose
+layer: site
+sources:
+  - { title: "Payload: migrations", url: "https://payloadcms.com/docs/database/migrations" }
+  - { title: "Drizzle: migrations", url: "https://orm.drizzle.team/docs/migrations" }
+owner_role: engineering
+check:
+  kind: script

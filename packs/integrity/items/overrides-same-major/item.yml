@@ -1,0 +1,33 @@
+id: overrides-same-major
+version: 1
+title: Overrides stay within the major their parents ask for
+label: override majors
+why: >-
+  An override (npm `overrides`, pnpm `overrides` in package.json or pnpm-workspace.yaml, yarn and bun `resolutions`)
+  that forces a different major than a parent package declares runs that parent against an API it was never built or
+  tested with: it breaks where the API changed, often only at runtime. It is sometimes the only way to ship a security
+  fix, so this is a should, and the recipe says how to keep such an override honest. The check reads the overrides
+  (the workspace's above a checked app folder too, never above the repo's root), resolves npm's `$pkg` and pnpm's
+  `catalog:` values, finds every package that depends on each overridden one in the lockfile, and reads the range each
+  declares: from the lockfile, else the parent's installed package.json, else the registry (STANDARDS_NPM_REGISTRY,
+  at most 25 parents per override, looked up together; never for a scope an .npmrc maps to a private registry). It
+  fails an override whose lowest forced version is outside a parent's range and in another major (for 0.x, another
+  minor), naming the override, the forced version, the parent and its range. A version selector (`pkg@<1.32.0`)
+  limits it to parents whose range it matches; a parent selector (`parent>pkg`) to that parent. A range, catalog or
+  package.json that can't be read is an error, never a pass, and a range semver can't parse counts as not satisfied.
+applies_to: [repo]
+group: dependencies
+tags: [code, security]
+severity: should
+strength: substance
+scope: repo
+fix: propose
+layer: site
+sources:
+  - { title: "npm: package.json overrides", url: "https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides" }
+  - { title: "pnpm: overrides", url: "https://pnpm.io/settings#overrides" }
+  - { title: "Yarn: resolutions", url: "https://yarnpkg.com/configuration/manifest#resolutions" }
+  - { title: "Semantic Versioning 2.0.0", url: "https://semver.org/" }
+owner_role: engineering
+check:
+  kind: script

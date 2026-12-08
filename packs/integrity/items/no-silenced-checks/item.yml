@@ -1,0 +1,27 @@
+id: no-silenced-checks
+version: 1
+title: Every silenced check says why
+label: silenced checks
+why: >-
+  A bare `eslint-disable`, `@ts-ignore`, `@ts-expect-error` or `biome-ignore` turns a check off with no trace of why,
+  so nobody can tell a deliberate exception from a bug hidden to get the build green, and the next change behind it
+  goes unchecked too. The threshold is a written reason on every directive in the repo's code, tests and hand-written
+  migrations included; files whose first lines say a generator wrote them (`@generated`, `DO NOT EDIT`,
+  `automatically generated`) and .d.ts files aside: ESLint's ` -- reason`, the text after a TypeScript directive
+  (`@ts-nocheck` included), Biome's explanation after the rule. A placeholder (`todo`, `fix later`, `<explanation>`) is
+  no reason: a reason has two words or links an issue. The evidence lists each bare directive by file and line.
+applies_to: [repo]
+group: checks
+tags: [code]
+severity: should
+strength: substance
+scope: repo
+fix: auto
+layer: site
+sources:
+  - { title: "ESLint: disabling rules with inline comments (descriptions)", url: "https://eslint.org/docs/latest/use/configure/rules#disabling-rules" }
+  - { title: "TypeScript 3.9: @ts-expect-error comments", url: "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-9.html#-ts-expect-error-comments" }
+  - { title: "Biome: suppressions", url: "https://biomejs.dev/analyzer/suppressions/" }
+owner_role: engineering
+check:
+  kind: script
