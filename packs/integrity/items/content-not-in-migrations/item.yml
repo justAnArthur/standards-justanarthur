@@ -1,5 +1,5 @@
 id: content-not-in-migrations
-version: 1
+version: 2
 title: Content migrations keep edits, validate and run outside the build
 label: content migrations
 why: >-
@@ -11,8 +11,15 @@ why: >-
   encloses it), or creates without checking what exists (a real query, not the word in copy); when it writes the tables directly (raw SQL in any case, Drizzle's insert or update),
   past Payload's validation and hooks; when it skips validation (`disableVerificationEmail`, `overrideAccess` on a
   draft); or when the app's build or deploy script runs the migrations (`payload migrate` in build, ci, vercel-build or a
-  `*:deploy` script, followed through the scripts they call), so the
-  copy lands on whatever database the build reaches. Schema migrations and small data fixes aren't judged.
+  `*:deploy` script, followed through the package's own scripts they call with their arguments (another package's,
+  picked with `--filter` or `--cwd`, isn't followed), and into the script files the build runs: `payload run <file>`,
+  `payload <name>` for a script the config's `bin` registers, a file `node`, `tsx` or `bun` runs, and the files those
+  import through relative paths and tsconfig aliases (the Payload config itself excluded), where a call of
+  `payload.db.migrate()`, `migrate(`, `migrateFresh(`, `migrateReset(` or `migrateDown(` (not a method of that name), a
+  `payload migrate` command string, or a shell-out through child_process, execa, zx or Bun that runs one or a package script reaching one counts), so the copy
+  lands on whatever database the build reaches. A `payload <key>` or `payload run <file>` the build calls that can't be
+  resolved to a file, a script importing over 400 files, or a tsconfig that can't be parsed is an error, not a pass,
+  when nothing else fails. Schema migrations and small data fixes aren't judged.
 applies_to: [repo]
 group: migrations
 tags: [content, ops]

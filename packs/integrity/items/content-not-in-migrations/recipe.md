@@ -6,7 +6,7 @@ The check passes: each migration that writes site copy does it the way an editor
 - **Creates blindly:** look first (`payload.find` / `count`) and create only what is missing.
 - **Writes the tables directly:** replace raw SQL (`UPDATE … SET`, `INSERT INTO`, any case) and Drizzle's `db.insert`/`db.update` on content tables with `payload.update` / `payload.create` / `payload.updateGlobal`, so validation, hooks, versions and localization run.
 - **Skips validation:** drop `disableVerificationEmail`, and don't combine `overrideAccess` with `draft: true` to get past required fields: fill the fields.
-- **Runs in the deploy build:** take `payload migrate` out of the build script (`build`, `ci`, `vercel-build`) and run migrations as their own step against the database they are for (a deploy hook, a release job, or by hand); or move the copy into a seed script run on purpose.
+- **Runs in the deploy build:** take `payload migrate` out of the build script (`build`, `ci`, `vercel-build`), and `payload.db.migrate()` out of any `bin` or `payload run` script it calls, and run migrations as their own step against the database they are for (a deploy hook, a release job, or by hand); or move the copy into a seed script run on purpose.
 
 ## Stacks
 - **Payload:** `payload migrate` runs `migrations/*.ts`; `payload run scripts/<name>.ts` runs a one-off script with the local API.
@@ -22,6 +22,7 @@ The site's repo: the migrations, the build scripts and any seed script. The copy
 - Moving the copy into a file next to the migration (`./copy/legal.ts`, `./pages.json`) and importing it.
 - Lowercasing the SQL, or switching from `db.execute(sql…)` to Drizzle's builder, to hide a direct write.
 - Renaming the build script that runs `payload migrate` while the deploy still calls it.
+- Moving `payload migrate` into a `bin` script (`payload build-db`) or a `payload run` script that calls `payload.db.migrate()`.
 
 ## Don't
 - Don't make the migration overwrite content editors changed, even "just once".
