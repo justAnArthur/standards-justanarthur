@@ -296,19 +296,19 @@ test("a bin key or run file the build calls that can't be resolved is an error, 
     ]),
   )
   expect(imported.state).toBe('error')
-  expect(imported.evidence).toContain('payload build-db (src/payload.config.ts: :6 bin bin)')
+  expect(imported.evidence).toContain("the build runs payload build-db, and src/payload.config.ts's bin can't be read (:6 bin bin)")
   const missing = await run(site({ ci: 'payload run scripts/missing.ts && next build' }, ['export default buildConfig({})']))
   expect(missing).toEqual({
     state: 'error',
     evidence:
-      "src/migrations/20260921_120000_legal_pages_v1.ts writes content, and whether the build runs it can't be told: the build runs payload run scripts/missing.ts (no such file), which the check can't resolve to a script to read",
+      "src/migrations/20260921_120000_legal_pages_v1.ts writes content, and whether the build runs it can't be told: the build runs payload run scripts/missing.ts, and there is no such file to read",
   })
   const unknown = await run(
     site({ ci: 'payload build-db' }, ["export default buildConfig({ bin: [{ key: 'seed', scriptPath: path.resolve(dirname, 'seed.ts') }] })"], {
       'src/seed.ts': 'export const script = () => {}\n',
     }),
   )
-  expect(unknown.evidence).toContain("payload build-db (not in src/payload.config.ts's bin)")
+  expect(unknown.evidence).toContain("the build runs payload build-db, which src/payload.config.ts's bin doesn't register")
 })
 
 test('junk: migrateFresh(), spawn arguments, a command behind cross-env and a package script run from code count', async () => {
@@ -323,12 +323,12 @@ test('junk: migrateFresh(), spawn arguments, a command behind cross-env and a pa
       'src/release.ts:2 spawnSync() → payload migrate',
     ],
     [
-      "export const script = () => execSync('cross-env NODE_OPTIONS=--no-deprecation payload migrate')\n",
-      'src/release.ts:1 execSync() → cross-env NODE_OPTIONS=--no-deprecation payload migrate',
+      "import { execSync as sh } from 'node:child_process'\nexport const script = () => sh(`cross-env NODE_OPTIONS=--no-deprecation payload migrate`)\n",
+      'src/release.ts:2 sh() → cross-env NODE_OPTIONS=--no-deprecation payload migrate',
     ],
     [
-      "export const script = () => execSync('pnpm db:deploy', { stdio: 'inherit' })\n",
-      'src/release.ts:1 execSync() → pnpm db:deploy',
+      "import * as cp from 'child_process'\nexport const script = () => cp.execSync('pnpm db:deploy', { stdio: 'inherit' })\n",
+      'src/release.ts:2 execSync() → pnpm db:deploy',
       { 'db:deploy': 'payload migrate' },
     ],
   ]
@@ -407,4 +407,70 @@ test('a bin script importing more files than the limit is an error, not a pass',
   )
   expect(outcome.state).toBe('error')
   expect(outcome.evidence).toContain(`src/run.ts imports over ${FILE_LIMIT} files`)
+})
+
+const passes = { state: 'pass', evidence: '1 migration, 1 writing content: each keeps edits, validates and runs outside the build' } as const
+
+test("Payload's own commands that don't migrate, and a filter's value, aren't a bin key or the CLI", async () => {
+  const config = ['export default buildConfig({})']
+  // Payload 3's migrate:status and migrate:create, Payload 2's build
+  expect(await run(site({ ci: 'payload migrate:status && payload migrate:create x && next build' }, config))).toEqual(passes)
+  expect(await run(site({ build: 'payload build && next build' }, config))).toEqual(passes)
+  // `payload` here is the package --filter picks, and `build` its script; pnpm's `-w` (the workspace root, here this package) takes no value
+  expect(await run(site({ ci: 'pnpm --filter payload build && pnpm -F @x/payload build', build: 'next build' }, config))).toEqual(passes)
+  expect((await run(site({ ci: 'pnpm -w db:up && next build', 'db:up': 'payload migrate' }, config))).evidence).toContain(
+    'runs in the deploy build (package.json "ci")',
+  )
+  expect((await run(site({ ci: 'pnpm --reporter silent db:up', 'db:up': 'payload migrate' }, config))).evidence).toContain(
+    'runs in the deploy build (package.json "ci")',
+  )
+})
+
+test('junk: an unreadable build script still lets a later one that migrates fail the item', async () => {
+  const outcome = await run(site({ prebuild: 'payload build-db', ci: 'payload migrate && next build' }, ['export default buildConfig({})']))
+  expect(outcome.state).toBe('fail')
+  expect(outcome.evidence).toContain('runs in the deploy build (package.json "ci")')
+  const broken = await run({
+    ...site(
+      { ci: 'payload build-db', deploy: 'payload migrate' },
+      ["export default buildConfig({ bin: [{ key: 'build-db', scriptPath: path.resolve(dirname, 'run.ts') }] })"],
+      {
+        'src/run.ts': "import { step } from '@/step'\n",
+      },
+    ),
+    'tsconfig.json': '{ "compilerOptions": { "paths": { "@/*": ["./src/*"] } ',
+  })
+  expect(broken.state).toBe('fail')
+  expect(broken.evidence).toContain('runs in the deploy build (package.json "deploy")')
+})
+
+test("a RegExp's exec and a ternary's call: one is no shell-out, the other is a call", async () => {
+  const bin = ["export default buildConfig({ bin: [{ key: 'release', scriptPath: path.resolve(dirname, 'release.ts') }] })"]
+  const regex = await run(
+    site({ ci: 'payload release' }, bin, {
+      'src/release.ts': "const exec = /x/\nexport const script = () => /y/.exec('cross-env A=1 && payload migrate') ?? exec.exec(`echo payload migrate`)\n",
+    }),
+  )
+  expect(regex.evidence).not.toContain('runs in the deploy build')
+  const ternary = await run(
+    site({ ci: 'payload release' }, bin, { 'src/release.ts': 'export const script = async (payload, f) => {\n  await (f ? payload.db.migrate() : {})\n}\n' }),
+  )
+  expect(ternary.evidence).toContain('→ payload release → src/release.ts:2 payload.db.migrate())')
+})
+
+test('junk: a script file that node, tsx or bun runs in the build is followed, and a wrapper given the command', async () => {
+  const config = ['export default buildConfig({})']
+  const cases: [string, string][] = [
+    ['tsx --tsconfig tsconfig.json scripts/deploy.ts && next build', 'tsx scripts/deploy.ts → scripts/deploy.ts:3 payload.db.migrate()'],
+    ['node --import tsx scripts/deploy.ts', 'node scripts/deploy.ts → scripts/deploy.ts:3 payload.db.migrate()'],
+    ['bun run scripts/deploy.ts', 'bun scripts/deploy.ts → scripts/deploy.ts:3 payload.db.migrate()'],
+  ]
+  for (const [ci, steps] of cases) {
+    const outcome = await run(site({ ci }, config, { 'scripts/deploy.ts': migrates }))
+    expect(outcome.evidence).toContain(`runs in the deploy build (package.json "ci" → ${steps})`)
+  }
+  const wrapper = await run(
+    site({ ci: 'node scripts/locked.mjs payload migrate' }, config, { 'scripts/locked.mjs': 'spawn(process.argv[2], process.argv.slice(3))\n' }),
+  )
+  expect(wrapper.evidence).toContain('runs in the deploy build (package.json "ci")')
 })

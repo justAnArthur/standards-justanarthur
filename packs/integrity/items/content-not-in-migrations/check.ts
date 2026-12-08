@@ -161,17 +161,60 @@ const COMMAND_STRING = new RegExp(
   'g',
 )
 
-/** Payload's own commands besides `migrate`: any other `payload <name>` runs the script the config's `bin` registers under that key. */
-const PAYLOAD_COMMANDS = /^(run|info|help|generate:[\w-]+|jobs:[\w-]+)$/
+/**
+ * Payload's own commands besides the migrating ones (Payload 3's `run`, `info`, `generate:*`, `jobs:*`,
+ * `migrate:status`, `migrate:create`; Payload 2's `build`, `generate:types`, `generate:graphQLSchema`): any other
+ * `payload <name>` runs the script the config's `bin` registers under that key.
+ */
+const PAYLOAD_COMMANDS = /^(run|info|help|build|dev|generate:[\w-]+|jobs:[\w-]+|migrate:[\w-]+)$/
 
 /** A call that may run the migrations: `payload.db.migrate()`, `migrate(`, `migrateFresh(`, `migrateReset(`, `migrateDown(`. */
 const MIGRATE_CALL = /(?:\b[\w$]+\??\.)*\b(?:migrate|migrateFresh|migrateReset|migrateDown|migrateRefresh)\s*\(/g
 
-/** A call that runs a shell command or a process: Node's child_process, execa, Bun's `spawn`. */
-const SHELL_OUT = /\b(exec|execSync|execFile|execFileSync|spawn|spawnSync|execa|execaSync|execaCommand|execaCommandSync)\s*\(/g
+/** A call of a module's function that may run a command, as `namespace.name(`; {@link shellsOf} says whether the namespace is one. */
+const SHELL_OUT = /\b([A-Za-z_$][\w$]*)\.(exec|execSync|execFile|execFileSync|spawn|spawnSync|execa|execaSync|execaCommand|execaCommandSync|execaNode)\s*\(/g
 
-/** A tagged template that runs a shell command: Bun's and zx's `$`, execa's. */
-const SHELL_TEMPLATE = /(?:^|[^\w$.])(\$|execa)\s*`/g
+/** A tagged template that may run a shell command: Bun's and zx's `$`, execa's. */
+const SHELL_TEMPLATE = /(?:^|[^\w$.])(Bun\.\$|\$|execa)\s*`/g
+
+/** The modules whose functions run commands: Node's child_process, execa, zx. */
+const SHELL_MODULE = /^(node:)?child_process$|^execa$|^zx$/
+
+/**
+ * The names under which this file can run a command: functions imported from child_process, execa or zx (`execSync`,
+ * `$`, renamed ones too), the namespaces they are imported as (`cp.exec`), and Bun's `Bun.spawn` and `Bun.$`. A
+ * RegExp's `.exec(` or a function of the file's own named `exec` is none.
+ */
+function shellsOf(uncommented: string) {
+  const names = new Set<string>()
+  const spaces = new Set<string>(['Bun'])
+  const imports = [
+    ...uncommented.matchAll(/\bimport\s+([^'";]*?)\s+from\s*['"]([^'"]+)['"]/g),
+    ...uncommented.matchAll(/\b(?:const|let|var)\s+([^=;]+?)\s*=\s*(?:await\s+)?(?:require|import)\s*\(\s*['"]([^'"]+)['"]\s*\)/g),
+  ]
+  for (const match of imports) {
+    if (!SHELL_MODULE.test(match[2] as string)) continue
+    const clause = match[1] as string
+    for (const part of clause.match(/\{([^}]*)\}/)?.[1]?.split(',') ?? []) {
+      const name = part
+        .trim()
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+|\s*:\s*/)
+        .pop()
+        ?.trim()
+      if (name) names.add(name)
+    }
+    const whole = clause.replace(/\{[^}]*\}/, '').match(/(?:\*\s+as\s+)?([A-Za-z_$][\w$]*)/)?.[1]
+    if (whole) {
+      spaces.add(whole)
+      // execa's default export is a function too
+      if (/^execa$/.test(match[2] as string)) names.add(whole)
+    }
+  }
+  // zx scripts get `$` as a global
+  if (/^#!.*\bzx\b/.test(uncommented)) names.add('$')
+  return { names, spaces }
+}
 
 /** Over this many files followed from one script without reaching its end, the check can't tell what it runs. */
 export const FILE_LIMIT = 400
@@ -218,8 +261,27 @@ function topLevel(code: string, uncommented: string, from: number, to: number) {
 /** A shell command's words, quotes removed (`NODE_OPTIONS="--a --b"` stays one word). */
 const wordsOf = (segment: string) => (segment.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? []).map(word => word.replace(/["']/g, ''))
 
-/** Package managers' flags that take a value (`pnpm --filter www build`). */
-const VALUE_FLAGS = new Set(['--filter', '-F', '--dir', '-C', '--workspace', '-w', '--cwd', '--prefix'])
+/**
+ * Per package manager: the flags that take a value (`pnpm --filter www build`; pnpm's `-w` is `--workspace-root` and
+ * takes none, npm's is `--workspace` and does), and those that run the script or binary of another package.
+ */
+const RUNNERS: Record<string, { value: Set<string>; elsewhere: Set<string> }> = {
+  pnpm: {
+    value: new Set(['--filter', '-F', '--dir', '-C', '--reporter', '--loglevel', '--workspace-concurrency', '--resume-from', '--filter-prod']),
+    elsewhere: new Set(['--filter', '-F', '--dir', '-C', '--filter-prod', '-r', '--recursive']),
+  },
+  npm: { value: new Set(['--workspace', '-w', '--prefix', '--loglevel']), elsewhere: new Set(['--workspace', '-w', '--prefix', '--workspaces', '-ws']) },
+  yarn: { value: new Set(['--cwd']), elsewhere: new Set(['--cwd']) },
+  bun: { value: new Set(['--cwd', '--filter', '-F']), elsewhere: new Set(['--cwd', '--filter', '-F']) },
+}
+
+/** Words that run the words after them as the command: `cross-env A=1 payload migrate`, `npx payload`, `dotenv -e .env -- …`. */
+const WRAPPERS = /^(cross-env|cross-env-shell|env|npx|bunx|pnpx|dotenv|dotenv-cli)$/
+const WRAPPER_VALUE_FLAGS = new Set(['-e', '-c', '-v', '-p', '--package'])
+
+/** Runtimes that run a script file: `node scripts/x.mjs`, `tsx scripts/x.ts` (bun is read as a package manager first). */
+const FILE_RUNNERS = /^(node|tsx|ts-node|ts-node-esm|vite-node|esno|esrun|jiti)$/
+const FILE_RUNNER_VALUE_FLAGS = new Set(['-r', '--require', '--import', '--loader', '--experimental-loader', '--env-file', '--tsconfig', '-C', '--conditions'])
 
 /** A tsconfig's `paths`, longest prefix first, each with every target as a repo path, and its `baseUrl`. */
 interface Aliases {
@@ -235,8 +297,8 @@ interface Aliases {
 class Build {
   readonly known: Set<string>
   readonly manifest: Record<string, string>
-  /** `payload <key>` and `payload run <file>` the build runs that the check couldn't resolve */
-  readonly unresolved: string[] = []
+  /** what the build runs that the check couldn't read: a `payload <key>` or `payload run <file>` it couldn't resolve, a script over the file limit, a tsconfig it couldn't parse */
+  readonly unreadable: string[] = []
   private readonly files = new Map<string, Promise<{ text: string; code: string; uncommented: string } | undefined>>()
   private readonly entries = new Map<string, Promise<string[] | undefined>>()
   private readonly active = new Set<string>()
@@ -267,60 +329,114 @@ class Build {
       const steps = await this.command(this.manifest[name] as string, name, 0)
       if (steps) return [`${this.pkg.dir === '.' ? '' : `${this.pkg.dir}/`}package.json "${name}"`, ...steps].join(' → ')
     }
-    if (this.unresolved.length)
-      throw new Unreadable(`the build runs ${listed([...new Set(this.unresolved)])}, which the check can't resolve to a script to read`)
+    if (this.unreadable.length) throw new Unreadable(listed([...new Set(this.unreadable)]))
     return undefined
   }
 
   /**
    * The steps by which a shell command runs the migrations: `payload migrate` (none shown), a package script it calls
-   * with its arguments (`pnpm payload build-db`), or a script Payload's CLI runs.
+   * with its arguments (`pnpm payload build-db`), a script Payload's CLI runs, or a script file a runtime runs.
    */
   async command(body: string, name: string, depth: number): Promise<string[] | undefined> {
     for (const segment of body.split(/&&|\|\||[;|\n]/)) {
-      const words = wordsOf(segment)
-      // a package script: `pnpm migrate:deploy`, `npm run build -- --flag`
-      const runner = words.findIndex(word => /^(pnpm|npm|yarn|bun)$/.test(word))
-      if (runner >= 0 && depth <= 3) {
-        let i = runner + 1
-        while (i < words.length && (words[i] === 'run' || words[i] === 'run-script' || (words[i] as string).startsWith('-')))
-          i += VALUE_FLAGS.has(words[i] as string) ? 2 : 1
-        const called = words[i]
-        if (called && called !== name && this.manifest[called] !== undefined) {
-          const args = words.slice(i + 1).filter((word, at) => at > 0 || word !== '--')
-          const steps = await this.command(`${this.manifest[called]} ${args.join(' ')}`, called, depth + 1)
-          if (steps) return steps
-          continue
-        }
-      }
-      const at = words.findIndex(word => /^payload(-www)?$|^drizzle-kit$/.test(posix.basename(word)))
-      if (at < 0) continue
-      const [command, ...rest] = words.slice(at + 1).filter(word => !word.startsWith('-'))
-      if (!command) continue
-      if (MIGRATE_COMMAND.test(command)) return []
-      if (posix.basename(words[at] as string) === 'drizzle-kit') continue
-      const cli = `${posix.basename(words[at] as string)} ${command === 'run' ? `run ${rest[0] ?? ''}` : command}`.trim()
-      let script: string | undefined
-      if (command === 'run') script = rest[0] ? fileAt(this.known, inPackage(this.pkg, rest[0])) : undefined
-      else if (PAYLOAD_COMMANDS.test(command)) continue
-      else {
-        const bin = await this.binOf()
-        script = bin.scripts.get(command)
-        if (!script && bin.unreadable.length) {
-          this.unresolved.push(`${cli} (${bin.config ?? 'its Payload config'}: ${bin.unreadable.join(', ')})`)
-          continue
-        }
-      }
-      if (!script) {
-        this.unresolved.push(
-          command === 'run' ? `${cli} (no such file)` : `${cli} (not in ${(await this.binOf()).config ?? 'a Payload config of the package'}'s bin)`,
-        )
-        continue
-      }
-      const steps = await this.entry(script)
-      if (steps) return [cli, ...steps]
+      const steps = await this.invocation(wordsOf(segment), name, depth)
+      if (steps) return steps
     }
     return undefined
+  }
+
+  /** One command's words: the command is the first word after env settings and wrappers, never a flag's value. */
+  private async invocation(words: string[], name: string, depth: number): Promise<string[] | undefined> {
+    let i = 0
+    while (i < words.length) {
+      const word = words[i] as string
+      if (/^[A-Za-z_][\w]*=/.test(word)) i++
+      else if (WRAPPERS.test(posix.basename(word))) {
+        i++
+        while (words[i]?.startsWith('-')) {
+          const flag = words[i] as string
+          i += WRAPPER_VALUE_FLAGS.has(flag) ? 2 : 1
+          if (flag === '--') break
+        }
+      } else break
+    }
+    const command = words[i]
+    if (!command) return undefined
+    const base = posix.basename(command)
+    const runner = RUNNERS[base]
+    if (runner) {
+      let j = i + 1
+      let elsewhere = false
+      const flags = () => {
+        while (words[j]?.startsWith('-')) {
+          const [flag, value] = (words[j] as string).split('=')
+          // pnpm's `-w` runs the workspace root's script: this package's only when it is the root
+          if (runner.elsewhere.has(flag as string) || (base === 'pnpm' && /^(-w|--workspace-root)$/.test(flag as string) && this.pkg.dir !== '.'))
+            elsewhere = true
+          j += runner.value.has(flag as string) && value === undefined ? 2 : 1
+        }
+      }
+      flags()
+      // `pnpm exec payload migrate`, `bun x …`: the binary is the command
+      if (['exec', 'dlx', 'x'].includes(words[j] as string)) return elsewhere ? undefined : this.invocation(['npx', ...words.slice(j + 1)], name, depth)
+      if (words[j] === 'run' || words[j] === 'run-script') {
+        j++
+        flags()
+      }
+      const called = words[j]
+      // another package's script or binary (`pnpm --filter cms build`) isn't this package's
+      if (!called || elsewhere) return undefined
+      const args = words.slice(j + 1).filter((word, at) => at > 0 || word !== '--')
+      if (this.manifest[called] !== undefined) {
+        if (called === name || depth > 3) return undefined
+        return this.command(`${this.manifest[called]} ${args.join(' ')}`, called, depth + 1)
+      }
+      if (base === 'bun') {
+        const file = fileAt(this.known, inPackage(this.pkg, called))
+        if (file) return this.runFile(`bun ${called}`, file, args, name, depth)
+      }
+      // `pnpm payload build-db` with no `payload` script runs the binary
+      return base === 'npm' ? undefined : this.invocation(['npx', called, ...args], name, depth)
+    }
+    if (FILE_RUNNERS.test(base)) {
+      let j = i + 1
+      while (words[j]?.startsWith('-'))
+        j += FILE_RUNNER_VALUE_FLAGS.has((words[j] as string).split('=')[0] as string) && !(words[j] as string).includes('=') ? 2 : 1
+      const arg = words[j]
+      const file = arg ? fileAt(this.known, inPackage(this.pkg, arg)) : undefined
+      if (!arg || !file) return undefined
+      return this.runFile(`${base} ${arg}`, file, words.slice(j + 1), name, depth)
+    }
+    if (!/^(payload(-www)?|drizzle-kit)$/.test(base)) return undefined
+    const [sub, ...rest] = words.slice(i + 1).filter(word => !word.startsWith('-'))
+    if (!sub) return undefined
+    if (MIGRATE_COMMAND.test(sub)) return []
+    if (base === 'drizzle-kit' || (PAYLOAD_COMMANDS.test(sub) && sub !== 'run')) return undefined
+    const cli = `${base} ${sub === 'run' ? `run ${rest[0] ?? ''}` : sub}`.trim()
+    let script: string | undefined
+    if (sub === 'run') {
+      script = rest[0] ? fileAt(this.known, inPackage(this.pkg, rest[0])) : undefined
+      if (!script) this.unreadable.push(`the build runs ${cli}, and there is no such file to read`)
+    } else {
+      const bin = await this.binOf()
+      script = bin.scripts.get(sub)
+      if (!script)
+        this.unreadable.push(
+          bin.unreadable.length
+            ? `the build runs ${cli}, and ${bin.config ?? 'its Payload config'}'s bin can't be read (${bin.unreadable.join(', ')})`
+            : `the build runs ${cli}, which ${bin.config ?? 'no Payload config of the package'}${bin.config ? "'s bin doesn't register" : ' registers'}`,
+        )
+    }
+    if (!script) return undefined
+    const steps = await this.entry(script)
+    return steps ? [cli, ...steps] : undefined
+  }
+
+  /** A script file a runtime runs, and, when it runs no migrations itself, the command its arguments give (`node lock.mjs payload migrate`). */
+  private async runFile(label: string, file: string, args: string[], name: string, depth: number) {
+    const steps = await this.entry(file)
+    if (steps) return [label, ...steps]
+    return args.length ? this.invocation(args, name, depth) : undefined
   }
 
   /** Where a script file, or a file it imports, runs the migrations: each script's result is kept. */
@@ -349,7 +465,10 @@ class Build {
       for (const match of file.uncommented.matchAll(/\b(?:from|import|require)\s*\(?\s*['"]([^'"\n]+)['"]/g)) {
         const next = await this.resolve(path, match[1] as string)
         if (!next || seen.has(next) || next === config) continue
-        if (seen.size >= FILE_LIMIT) throw new Unreadable(`${entry} imports over ${FILE_LIMIT} files: the check stopped before reading what it runs`)
+        if (seen.size >= FILE_LIMIT) {
+          this.unreadable.push(`${entry} imports over ${FILE_LIMIT} files: the check stopped before reading what it runs`)
+          return undefined
+        }
         seen.add(next)
         queue.push(next)
       }
@@ -362,25 +481,35 @@ class Build {
     const where = (index: number) => `${path}:${lineAt(text, index)}`
     for (const match of code.matchAll(MIGRATE_CALL)) {
       const index = match.index ?? 0
-      if (/\bfunction\s*\*?\s*$/.test(code.slice(Math.max(0, index - 30), index))) continue
-      // a method's definition (`async migrate(args) {`, `migrate(): Promise<void> {`), not a call
+      const before = code.slice(Math.max(0, index - 200), index)
+      if (/\bfunction\s*\*?\s*$/.test(before)) continue
+      // a method's definition (`async migrate(args) {`, `migrate(): Promise<void> {`), not a call: no receiver, where a
+      // class or object member starts, and a body after its parameters (`f ? migrate() : {}` is a call)
       const close = closingIn(code, index + match[0].length - 1)
-      if (close > 0 && /^\s*(?:\{|:[^;\n=?]*\{)/.test(code.slice(close + 1, close + 200))) continue
+      const member = !match[0].includes('.') && /(?:^|[{};,]|\n)\s*(?:(?:public|private|protected|static|async|override)\s+)*\*?\s*$/.test(before)
+      if (member && close > 0 && /^\s*(?:\{|:[^;\n=?(]*\{)/.test(code.slice(close + 1, close + 200))) continue
       return [`${where(index)} ${match[0].replace(/\s+/g, '').replace(/\($/, '()')}`]
     }
     // shell-outs: every string in the call's arguments, as one command (`spawn('payload', ['migrate'])`)
     const shells: { index: number; callee: string; body: string }[] = []
-    for (const match of code.matchAll(SHELL_OUT)) {
+    const runs = shellsOf(uncommented)
+    // `cp.execSync(` on an imported namespace, `Bun.spawn(`, or a function imported from those modules, renamed or not
+    const named = [...runs.names].filter(name => name !== '$').map(name => name.replace(/\$/g, '\\$'))
+    const calls = [
+      ...[...code.matchAll(SHELL_OUT)].filter(match => runs.spaces.has(match[1] as string) && (match[1] !== 'Bun' || /^spawn/.test(match[2] as string))),
+      ...(named.length ? code.matchAll(new RegExp(String.raw`(?<![\w$.])()(${named.join('|')})\s*\(`, 'g')) : []),
+    ]
+    for (const match of calls) {
       const open = (match.index ?? 0) + match[0].length - 1
       const close = closingIn(code, open)
       // the command and its arguments, not the options object (`{ stdio: 'inherit' }`)
       const args = topLevel(code, uncommented, open + 1, close < 0 ? code.length : close).filter(arg => !arg.startsWith('{'))
       const strings = args.flatMap(arg => [...arg.matchAll(/'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"|`((?:\\.|[^`\\])*)`/g)])
-      shells.push({ index: match.index ?? 0, callee: match[1] as string, body: strings.map(string => string[1] ?? string[2] ?? string[3]).join(' ') })
+      shells.push({ index: match.index ?? 0, callee: match[2] as string, body: strings.map(string => string[1] ?? string[2] ?? string[3]).join(' ') })
     }
     for (const match of uncommented.matchAll(SHELL_TEMPLATE)) {
       const tick = (match.index ?? 0) + match[0].length - 1
-      if (code[tick] !== '`') continue
+      if (code[tick] !== '`' || (match[1] !== 'Bun.$' && !runs.names.has(match[1] as string))) continue
       const end = uncommented.indexOf('`', tick + 1)
       shells.push({ index: tick, callee: `${match[1]}\``, body: uncommented.slice(tick + 1, end < 0 ? undefined : end) })
     }
@@ -418,7 +547,12 @@ class Build {
   }
 
   private aliasesOf() {
-    this.aliases ??= this.tsconfig(inPackage(this.pkg, 'tsconfig.json'), 0).then(({ paths, pathsDir, baseUrl }) => ({
+    const read = this.tsconfig(inPackage(this.pkg, 'tsconfig.json'), 0).catch((error: unknown) => {
+      if (!(error instanceof Unreadable)) throw error
+      this.unreadable.push(error.message)
+      return {} as { paths?: Record<string, string[]>; pathsDir?: string; baseUrl?: string }
+    })
+    this.aliases ??= read.then(({ paths, pathsDir, baseUrl }) => ({
       baseUrl,
       paths: Object.entries(paths ?? {})
         .map(([pattern, targets]) => {
@@ -606,6 +740,7 @@ export default function contentNotInMigrations(ctx: Context): Promise<Outcome> {
       return inBuild.get(pkg)
     }
     const hits: string[] = []
+    const unreadable: string[] = []
     let content = 0
     for (const migration of migrations) {
       const write = firstWrite(migration.text)
@@ -618,13 +753,15 @@ export default function contentNotInMigrations(ctx: Context): Promise<Outcome> {
       try {
         build = await builds(ownerOf(migration.path, packages))
       } catch (error) {
-        if (error instanceof Unreadable) return { error: `${migration.path} writes content, and whether the build runs it can't be told: ${error.message}` }
-        throw error
+        if (!(error instanceof Unreadable)) throw error
+        // judged on the rest; the error stands only when nothing fails
+        unreadable.push(`${migration.path} writes content, and whether the build runs it can't be told: ${error.message}`)
       }
       const problems = problemsOf(migration.text, build)
       if (problems.length) hits.push(`${migration.path}${write} (${chars.toLocaleString('en')} characters of copy): ${problems.join(', ')}`)
     }
     if (hits.length) return { fail: `${plural(hits.length, 'content migration')} not written the way an editor would: ${listed(hits)}` }
+    if (unreadable.length) return { error: listed(unreadable, 3) }
     return { pass: `${plural(migrations.length, 'migration')}, ${content} writing content: each keeps edits, validates and runs outside the build` }
   })
 }
