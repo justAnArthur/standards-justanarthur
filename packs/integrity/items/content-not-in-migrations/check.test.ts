@@ -164,3 +164,71 @@ test('junk: migrations run from the build through another script still count', a
   })
   expect(outcome.evidence).toContain('runs in the deploy build (package.json "vercel-build")')
 })
+
+/** A Payload config registering `bin` scripts, as `payload <key>` runs them. */
+const withBin = (scripts: Record<string, string>, bin: Record<string, string>) => ({
+  'package.json': nextApp({ dependencies: { payload: '3.94.1' }, scripts: { payload: 'cross-env NODE_OPTIONS=--no-deprecation payload', ...scripts } }),
+  'tsconfig.json': '{\n  // aliases\n  "compilerOptions": { "paths": { "@payload-config": ["./src/payload.config.ts"], "@/*": ["./src/*"] } }\n}\n',
+  'src/payload.config.ts': [
+    "import path from 'node:path'",
+    "import { fileURLToPath } from 'node:url'",
+    'const dirname = path.dirname(fileURLToPath(import.meta.url))',
+    'export default buildConfig({',
+    '  bin: [',
+    ...Object.entries(bin).map(([key, file]) => `    { scriptPath: path.resolve(dirname, '${file}'), key: '${key}' },`),
+    '  ],',
+    '})',
+  ].join('\n'),
+  'src/migrations/20260921_120000_legal_pages_v1.ts': guarded,
+})
+
+test('junk: a Payload bin script the build runs that migrates, itself or through what it imports, counts', async () => {
+  const direct = await run({
+    ...withBin({ 'vercel-build': 'pnpm payload build-db && pnpm build' }, { 'build-db': 'endpoints/build/run.ts' }),
+    'src/endpoints/build/run.ts': [
+      "import type { SanitizedConfig } from 'payload'",
+      'export const script = async (config: SanitizedConfig) => {',
+      "  const payload = await (await import('payload')).getPayload({ config })",
+      '  await payload.db.migrate()',
+      '  process.exit(0)',
+      '}',
+    ].join('\n'),
+  })
+  expect(direct.evidence).toContain(
+    'runs in the deploy build (package.json "vercel-build" → payload build-db → src/endpoints/build/run.ts:4 payload.db.migrate())',
+  )
+  const imported = await run({
+    ...withBin({ ci: 'payload deploy-db && next build' }, { 'deploy-db': './scripts/deploy-db.ts' }),
+    'src/scripts/deploy-db.ts': "import { step } from '@/lib/deploy/step'\nexport const script = async () => step()\n",
+    'src/lib/deploy/step.ts': "import { migrate } from './migrate'\nexport const step = () => migrate()\n",
+    'src/lib/deploy/migrate.ts': "export async function migrate() {\n  const { payload } = await import('../payload')\n  await payload.db.migrate()\n}\n",
+  })
+  expect(imported.evidence).toContain('runs in the deploy build (package.json "ci" → payload deploy-db → src/lib/deploy/step.ts:2 migrate())')
+  const ran = await run({
+    ...withBin({ ci: 'payload run scripts/migrate.ts && next build' }, {}),
+    'scripts/migrate.ts': "import config from '@payload-config'\nconst payload = await getPayload({ config })\nawait payload.db.migrate()\n",
+  })
+  expect(ran.evidence).toContain('runs in the deploy build (package.json "ci" → payload run scripts/migrate.ts → scripts/migrate.ts:3 payload.db.migrate())')
+  const shelled = await run({
+    ...withBin({ 'vercel-build': 'pnpm payload release && next build' }, { release: 'scripts/release.ts' }),
+    'src/scripts/release.ts':
+      "import { execSync } from 'node:child_process'\nexport const script = () => execSync('npx payload migrate', { stdio: 'inherit' })\n",
+  })
+  expect(shelled.evidence).toContain('→ payload release → src/scripts/release.ts:2 npx payload migrate)')
+})
+
+test("a Payload bin script the build runs that doesn't migrate passes", async () => {
+  const outcome = await run({
+    ...withBin({ 'vercel-build': 'pnpm payload build-db && pnpm payload generate:importmap && next build' }, { 'build-db': 'endpoints/build/run.ts' }),
+    'src/endpoints/build/run.ts': [
+      "import { pendingMigrations } from './plan'",
+      '// a preview never runs migrate(): it only checks that none is pending',
+      'export const script = async (config) => {',
+      "  const ran = await payload.find({ collection: 'payload-migrations' })",
+      "  if (pendingMigrations(ran).length) throw new Error('run `payload migrate` from the release job first')",
+      '}',
+    ].join('\n'),
+    'src/endpoints/build/plan.ts': 'export function migrate(names) {\n  return names\n}\nexport const pendingMigrations = (ran) => ran.docs\n',
+  })
+  expect(outcome).toEqual({ state: 'pass', evidence: '1 migration, 1 writing content: each keeps edits, validates and runs outside the build' })
+})
