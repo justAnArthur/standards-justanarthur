@@ -1,0 +1,27 @@
+id: no-instance-memory-limits
+version: 1
+title: Rate limits aren't kept in one function's memory
+label: memory limits
+why: >-
+  On serverless hosting each function instance has its own memory: a rate limiter or attempt counter kept at module
+  level counts only the requests that instance served, starts empty on every cold start, and a client spread over
+  instances is never limited, so the protection it claims doesn't exist. In a Next.js app (or one deployed to Vercel,
+  Netlify or Cloudflare), the check fails a module-level Map, LRU, plain object (`{}`, `Object.create(null)`), class
+  static, a store made later (`let hits: Map<…>` then `hits ??= new Map()`) or one parked on `globalThis`, when its
+  name says it limits (rate, limit, throttle, attempts, hits, lockout, quota…) or its use does: keyed by a client
+  (`.set(ip`, `[email]`, `.get(userId`) in a file that counts or answers 429. A Set counts only by its name. Caches of
+  upstream answers and lookup tables pass.
+applies_to: [repo]
+group: limits
+tags: [security, ops]
+severity: must
+strength: substance
+scope: repo
+fix: propose
+layer: infra
+sources:
+  - { title: "Vercel WAF: rate limiting", url: "https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting" }
+  - { title: "Vercel: functions", url: "https://vercel.com/docs/functions" }
+owner_role: engineering
+check:
+  kind: script

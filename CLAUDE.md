@@ -27,6 +27,7 @@ packs/repo-standard/       the repo house style; SKILL.md, references/, scripts/
 packs/ai-ready/            agent conventions: design system, brand folder, content source, sites map
 packs/brand-media/         og:video
 packs/stack/               what apps are built with; stack.ts reads every package.json in a repo, items judge each app
+packs/integrity/           root-cause fixes: workaround code a repo must not merge; integrity.ts reads code token by token
 ```
 
 ## Rules

@@ -1,0 +1,23 @@
+id: no-unsafe-casts
+version: 1
+title: No casts that switch the type checker off
+label: unsafe casts
+why: >-
+  `as any` and `as unknown as T` tell TypeScript to stop checking a value: the mismatch it would have reported moves
+  to runtime, and every caller downstream inherits the lie. The threshold is no such cast in source a deployment runs
+  (tests, fixtures, mocks, scripts and generated files aside). Comments, strings and JSX text don't count; template
+  interpolations and JSX expressions do. Each cast is listed with its line and the code around it.
+applies_to: [repo]
+group: checks
+tags: [code]
+severity: should
+strength: substance
+scope: repo
+fix: auto
+layer: site
+sources:
+  - { title: "typescript-eslint: no-explicit-any", url: "https://typescript-eslint.io/rules/no-explicit-any/" }
+  - { title: "TypeScript handbook: type assertions", url: "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions" }
+owner_role: engineering
+check:
+  kind: script

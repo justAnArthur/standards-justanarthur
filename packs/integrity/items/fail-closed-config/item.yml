@@ -1,0 +1,33 @@
+id: fail-closed-config
+version: 1
+title: Secrets and required settings fail when missing
+label: fail closed
+why: >-
+  A secret or required setting that silently defaults (`process.env.PAYLOAD_SECRET ?? ''`) lets a deployment start
+  with an empty signing key, a database URL that points nowhere, or uploads that land on a serverless function's disk
+  and vanish: the mistake shows up as a security hole or lost data, not as a failed deploy. The check fails, in source
+  a deployment runs (tests, scripts and test-runner configs aside), a read of a variable named like a key, secret,
+  token, password, credential, URL, DSN, bucket or folder that keeps going without it: a literal or constant fallback
+  (`??`, `||`), a destructuring default (`const { X = '' } = process.env`), `String(process.env.X)`, `as string`, a
+  non-null assertion, or a ternary with a literal; strings don't count, template interpolations do. Public values and
+  the site's own address (NEXT_PUBLIC_*, SITE_URL, SERVER_URL…) and platform-set ones (VERCEL_URL) are not judged. It
+  also fails a Spring `${X:default}` on a credential key in application*.yml or .properties, and a Payload storage
+  adapter switched off by the environment (`...(process.env.S3_BUCKET ? [s3Storage(…)] : [])`,
+  `enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN)`, `enabled: !process.env.VERCEL`, or the same through a
+  variable), which falls back to local disk. A switch on in every deployment (`Boolean(env.VERCEL || env.X)`) passes.
+applies_to: [repo]
+group: config
+tags: [security, ops]
+severity: must
+strength: substance
+scope: repo
+fix: auto
+layer: site
+sources:
+  - { title: "OWASP Top 10: A05 Security Misconfiguration", url: "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/" }
+  - { title: "zod", url: "https://zod.dev/" }
+  - { title: "Payload: storage adapters", url: "https://payloadcms.com/docs/upload/storage-adapters" }
+  - { title: "Spring Boot: externalized configuration (property placeholders)", url: "https://docs.spring.io/spring-boot/reference/features/external-config.html" }
+owner_role: engineering
+check:
+  kind: script

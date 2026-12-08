@@ -1,0 +1,29 @@
+id: content-not-in-migrations
+version: 1
+title: Content migrations keep edits, validate and run outside the build
+label: content migrations
+why: >-
+  Content in a migration is fine when it is written the way an editor would write it. One that writes copy (over 400
+  characters of sentences in its literals, files it imports by relative path included) fails when it overwrites
+  without a guard that keeps editors' changes (the write applies only while the current value is still the one seeded
+  before: `WHERE "role" = ${SEEDED}`, `equals: OLD_TITLE`, `!== PREVIOUS`; a lookup by slug is no guard, and the guard
+  must be on the write it protects: in its own arguments or SQL statement, or an `if` just before it that skips or
+  encloses it), or creates without checking what exists (a real query, not the word in copy); when it writes the tables directly (raw SQL in any case, Drizzle's insert or update),
+  past Payload's validation and hooks; when it skips validation (`disableVerificationEmail`, `overrideAccess` on a
+  draft); or when the app's build or deploy script runs the migrations (`payload migrate` in build, ci, vercel-build or a
+  `*:deploy` script, followed through the scripts they call), so the
+  copy lands on whatever database the build reaches. Schema migrations and small data fixes aren't judged.
+applies_to: [repo]
+group: migrations
+tags: [content, ops]
+severity: should
+strength: substance
+scope: repo
+fix: propose
+layer: site
+sources:
+  - { title: "Payload: migrations", url: "https://payloadcms.com/docs/database/migrations" }
+  - { title: "Payload: local API", url: "https://payloadcms.com/docs/local-api/overview" }
+owner_role: engineering
+check:
+  kind: script
