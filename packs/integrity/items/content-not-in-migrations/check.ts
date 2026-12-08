@@ -178,7 +178,7 @@ const SHELL_OUT = /\b([A-Za-z_$][\w$]*)\.(exec|execSync|execFile|execFileSync|sp
 const SHELL_TEMPLATE = /(?:^|[^\w$.])(Bun\.\$|\$|execa)\s*`/g
 
 /** The modules whose functions run commands: Node's child_process, execa, zx. */
-const SHELL_MODULE = /^(node:)?child_process$|^execa$|^zx$/
+const SHELL_MODULE = /^(node:)?child_process$|^execa$|^zx$|^bun$/
 
 /**
  * The names under which this file can run a command: functions imported from child_process, execa or zx (`execSync`,
@@ -259,7 +259,11 @@ function topLevel(code: string, uncommented: string, from: number, to: number) {
 }
 
 /** A shell command's words, quotes removed (`NODE_OPTIONS="--a --b"` stays one word). */
-const wordsOf = (segment: string) => (segment.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? []).map(word => word.replace(/["']/g, ''))
+const wordsOf = (segment: string) =>
+  (segment.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? [])
+    // a subshell's parentheses (`(cd cms && payload build-db)`) aren't part of its words
+    .map(word => word.replace(/["']/g, '').replace(/^\(+|\)+$/g, ''))
+    .filter(Boolean)
 
 /**
  * Per package manager: the flags that take a value (`pnpm --filter www build`; pnpm's `-w` is `--workspace-root` and
@@ -339,6 +343,9 @@ class Build {
    */
   async command(body: string, name: string, depth: number): Promise<string[] | undefined> {
     for (const segment of body.split(/&&|\|\||[;|\n]/)) {
+      // the command behind any wrapper (`doppler run -- payload migrate`, `bash -c 'payload migrate'`); the words are
+      // read only to follow scripts, bin keys and files
+      if (MIGRATE_CLI.test(segment)) return []
       const steps = await this.invocation(wordsOf(segment), name, depth)
       if (steps) return steps
     }
@@ -498,6 +505,10 @@ class Build {
     const calls = [
       ...[...code.matchAll(SHELL_OUT)].filter(match => runs.spaces.has(match[1] as string) && (match[1] !== 'Bun' || /^spawn/.test(match[2] as string))),
       ...(named.length ? code.matchAll(new RegExp(String.raw`(?<![\w$.])()(${named.join('|')})\s*\(`, 'g')) : []),
+      // `require('child_process').execSync(…)`, the module required inline
+      ...[
+        ...uncommented.matchAll(/\brequire\s*\(\s*['"](?:node:)?child_process['"]\s*\)\s*\.\s*()(exec|execSync|execFile|execFileSync|spawn|spawnSync)\s*\(/g),
+      ].filter(match => code[match.index ?? 0] === 'r'),
     ]
     for (const match of calls) {
       const open = (match.index ?? 0) + match[0].length - 1
@@ -547,26 +558,28 @@ class Build {
   }
 
   private aliasesOf() {
-    const read = this.tsconfig(inPackage(this.pkg, 'tsconfig.json'), 0).catch((error: unknown) => {
-      if (!(error instanceof Unreadable)) throw error
-      this.unreadable.push(error.message)
-      return {} as { paths?: Record<string, string[]>; pathsDir?: string; baseUrl?: string }
-    })
-    this.aliases ??= read.then(({ paths, pathsDir, baseUrl }) => ({
-      baseUrl,
-      paths: Object.entries(paths ?? {})
-        .map(([pattern, targets]) => {
-          const star = pattern.indexOf('*')
-          const base = baseUrl ?? pathsDir ?? '.'
-          return {
-            prefix: star < 0 ? pattern : pattern.slice(0, star),
-            suffix: star < 0 ? '' : pattern.slice(star + 1),
-            wildcard: star >= 0,
-            targets: targets.map(target => posix.join(base, target)),
-          }
-        })
-        .sort((a, b) => b.prefix.length - a.prefix.length),
-    }))
+    // read once: the tsconfig chain is read the first time an alias is needed, and the result kept
+    this.aliases ??= this.tsconfig(inPackage(this.pkg, 'tsconfig.json'), 0)
+      .catch((error: unknown) => {
+        if (!(error instanceof Unreadable)) throw error
+        this.unreadable.push(error.message)
+        return {} as { paths?: Record<string, string[]>; pathsDir?: string; baseUrl?: string }
+      })
+      .then(({ paths, pathsDir, baseUrl }) => ({
+        baseUrl,
+        paths: Object.entries(paths ?? {})
+          .map(([pattern, targets]) => {
+            const star = pattern.indexOf('*')
+            const base = baseUrl ?? pathsDir ?? '.'
+            return {
+              prefix: star < 0 ? pattern : pattern.slice(0, star),
+              suffix: star < 0 ? '' : pattern.slice(star + 1),
+              wildcard: star >= 0,
+              targets: targets.map(target => posix.join(base, target)),
+            }
+          })
+          .sort((a, b) => b.prefix.length - a.prefix.length),
+      }))
     return this.aliases
   }
 

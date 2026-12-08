@@ -474,3 +474,38 @@ test('junk: a script file that node, tsx or bun runs in the build is followed, a
   )
   expect(wrapper.evidence).toContain('runs in the deploy build (package.json "ci")')
 })
+
+test('junk: payload migrate behind any wrapper, a secrets runner, a shell or a subshell still counts', async () => {
+  const config = ['export default buildConfig({})']
+  const commands = [
+    'doppler run -- payload migrate && next build',
+    'op run --env-file=.env -- payload migrate',
+    'infisical run --env=prod -- payload migrate',
+    'dotenvx run -f .env -- payload migrate',
+    'env-cmd -f .env payload migrate',
+    'with-env payload migrate',
+    "sh -c 'payload migrate' && next build",
+    "bash -c 'payload migrate'",
+    "concurrently 'payload migrate' 'next build'",
+  ]
+  for (const ci of commands) expect((await run(site({ ci }, config))).evidence).toContain('runs in the deploy build (package.json "ci")')
+  // a subshell's words are still read for bin keys
+  const subshell = await run(
+    site({ ci: '(cd . && payload build-db)' }, ["export default buildConfig({ bin: [{ key: 'build-db', scriptPath: path.resolve(dirname, 'run.ts') }] })"], {
+      'src/run.ts': migrates,
+    }),
+  )
+  expect(subshell.evidence).toContain('→ payload build-db → src/run.ts:3 payload.db.migrate())')
+})
+
+test("junk: Bun's $ imported from 'bun' and child_process required inline are shell-outs", async () => {
+  const bin = ["export default buildConfig({ bin: [{ key: 'release', scriptPath: path.resolve(dirname, 'release.ts') }] })"]
+  const bodies: [string, string][] = [
+    ["import { $ } from 'bun'\nexport const script = async () => {\n  await $`pnpm exec payload migrate`\n}\n", 'src/release.ts:3 $``'],
+    ["export const script = () => require('node:child_process').execSync('pnpm exec payload migrate', { stdio: 'inherit' })\n", 'src/release.ts:1 execSync()'],
+  ]
+  for (const [body, step] of bodies) {
+    const outcome = await run(site({ ci: 'payload release' }, bin, { 'src/release.ts': body }))
+    expect(outcome.evidence).toContain(`→ payload release → ${step} → pnpm exec payload migrate)`)
+  }
+})
