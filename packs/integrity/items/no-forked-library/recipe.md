@@ -22,6 +22,7 @@ The site's code owns the switch to the library; the UI library (`layer: ui`) own
 - Renaming the copy (`Button` to `Btn`, `MyButton`) and keeping it: the fork stays, under a name the check doesn't know.
 - Adding an unused `import { Button } from '<lib>'` (or importing only `cn`) to the copy's file so it looks like a wrapper.
 - Moving the copy out of `components/ui/` into another folder, or into a file the check skips (`*.stories.tsx`, `examples/`).
+- Moving the copy into a block's `variants/` folder under a file of its name, or behind a `dynamic()` loader: a variant and a loader are judged by what they copy and what they load.
 - Re-exporting the library's component under the old name while the copy's code stays in use elsewhere under another name.
 - Importing a library component the file never renders, so the copy looks like it builds on the library.
 

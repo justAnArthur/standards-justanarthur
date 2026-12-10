@@ -1,6 +1,6 @@
 import { posix } from 'node:path'
 import type { Context, Outcome } from 'just-standards/sdk'
-import { type Checkout, depthInRepo, inRepo, isDeployed, lineAt, listed, ownerOf, type Package, packagesOf, plural, scrub } from '../../integrity.ts'
+import { type Checkout, closingIn, depthInRepo, inRepo, isDeployed, lineAt, listed, ownerOf, type Package, packagesOf, plural, scrub } from '../../integrity.ts'
 
 /** The org's component libraries: an app that depends on one builds its interface from it. */
 export const UI_LIBRARIES = ['@utegsk/ui', '@justanarthur/modo-ui']
@@ -38,11 +38,10 @@ function entryOf(value: unknown): string | undefined {
 }
 
 /** Names a module exports as values (not types), following `export * from` into the files it names. */
-async function exportedNames(co: Checkout, file: { path: string; text: string }, seen = new Set<string>(), texts: string[] = []): Promise<Set<string>> {
+async function exportedNames(co: Checkout, file: { path: string; text: string }, seen = new Set<string>()): Promise<Set<string>> {
   const names = new Set<string>()
   if (seen.has(file.path) || seen.size > 400) return names
   seen.add(file.path)
-  texts.push(file.text)
   const { code, uncommented } = scrub(file.text)
   for (const match of code.matchAll(/\bexport\s+(?:declare\s+)?(?:default\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|enum)\s+([A-Za-z_$][\w$]*)/g))
     names.add(match[1] as string)
@@ -63,9 +62,24 @@ async function exportedNames(co: Checkout, file: { path: string; text: string },
     const spec = match[1] as string
     if (!spec.startsWith('.')) continue
     const next = await resolveFile(co, posix.normalize(posix.join(posix.dirname(file.path), spec)))
-    if (next) for (const name of await exportedNames(co, next, seen, texts)) names.add(name)
+    if (next) for (const name of await exportedNames(co, next, seen)) names.add(name)
   }
   return names
+}
+
+/**
+ * The declaration files a module's types come from: the module and every relative file it re-exports from
+ * (`export * from`, `export { Badge } from`, `export type { BadgeProps } from`), where a component's props are declared.
+ */
+async function declarationTexts(co: Checkout, file: { path: string; text: string }, seen = new Set<string>()): Promise<string[]> {
+  if (seen.has(file.path) || seen.size > 400) return []
+  seen.add(file.path)
+  const texts = [file.text]
+  for (const match of scrub(file.text).uncommented.matchAll(/\bexport\s+(?:type\s+)?(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s+['"](\.[^'"]*)['"]/g)) {
+    const next = await resolveFile(co, posix.normalize(posix.join(posix.dirname(file.path), match[1] as string)))
+    if (next) texts.push(...(await declarationTexts(co, next, seen)))
+  }
+  return texts
 }
 
 /**
@@ -101,9 +115,12 @@ export async function libraryComponents(co: Checkout, root: string) {
   for (const entry of candidates) {
     const file = await resolveFile(co, at(entry.replace(/^\.\//, '')))
     if (!file) continue
-    const texts: string[] = []
-    const names = [...(await exportedNames(co, file, new Set(), texts))].filter(name => COMPONENT.test(name))
-    if (names.length) return { entry: file.path, names: new Set(names), texts }
+    const names = [...(await exportedNames(co, file))].filter(name => COMPONENT.test(name))
+    if (!names.length) continue
+    // the org libraries this one is built on: a component built on it is built on them too
+    const deps = { ...(manifest.peerDependencies as object), ...(manifest.dependencies as object) }
+    const covers = UI_LIBRARIES.filter(lib => lib in deps && lib !== manifest.name)
+    return { entry: file.path, names: new Set(names), texts: await declarationTexts(co, file), covers }
   }
   return undefined
 }
@@ -164,11 +181,11 @@ const COMPONENT_VALUE =
 /** Components the file defines and exports itself: `export function Button`, `export const Badge = (…) =>`, `function Card…; export { Card }`. */
 function definedComponents(text: string) {
   const { code, uncommented } = scrub(text)
-  const found = new Map<string, number>()
+  const found = new Map<string, { line: number; at: number }>()
   for (const match of code.matchAll(/\bexport\s+(?:default\s+)?(?:async\s+)?(?:(function\s*\*?\s*|class\s+)|(?:const|let|var)\s+)([A-Z][\w$]*)/g)) {
     const end = (match.index ?? 0) + match[0].length
     if (!match[1] && !COMPONENT_VALUE.test(code.slice(end, end + 200))) continue
-    found.set(match[2] as string, lineAt(code, match.index ?? 0))
+    found.set(match[2] as string, { line: lineAt(code, match.index ?? 0), at: match.index ?? 0 })
   }
   for (const match of uncommented.matchAll(/\bexport\s+\{([^}]*)\}(?!\s*from)/g))
     for (const part of (match[1] as string).split(',')) {
@@ -181,7 +198,7 @@ function definedComponents(text: string) {
       if (!declared) continue
       const after = (declared.index ?? 0) + declared[0].length
       if (/^(?:const|let|var)/.test(declared[0]) && !COMPONENT_VALUE.test(code.slice(after, after + 200))) continue
-      found.set(name, lineAt(code, declared.index ?? 0))
+      found.set(name, { line: lineAt(code, declared.index ?? 0), at: declared.index ?? 0 })
     }
   return found
 }
@@ -190,11 +207,17 @@ function definedComponents(text: string) {
 const APP_SPECIFIC =
   /^(Header|Footer|Logo|Link|Nav|Navbar|Navigation|Layout|Hero|Page|Section|Container|Image|Icon|Title|Heading|Text|Main|Sidebar|Menu|Breadcrumbs?)$/
 
-/** The props the library declares for a component (`interface ButtonProps { variant?: …; size?: … }`), from its d.ts files. */
+/** Props every component takes: sharing them copies nothing. */
+const TRIVIAL = /^(children|className|style|id|ref|key|asChild)$/
+
+/**
+ * The props the library declares for a component (`interface ButtonProps { variant?: …; size?: … }`), from its d.ts
+ * files. A union alias (`type ModalProps = A | B;`) has no members of its own: the match stops at its `;`.
+ */
 function libraryProps(texts: string[], name: string) {
   const props = new Set<string>()
   for (const text of texts)
-    for (const match of text.matchAll(new RegExp(`\\b(?:interface|type)\\s+${escapeRegExp(name)}Props\\b[^{=]*=?[^{]*\\{([^}]*)\\}`, 'g')))
+    for (const match of text.matchAll(new RegExp(`\\b(?:interface|type)\\s+${escapeRegExp(name)}Props\\b[^{=;]*=?[^{;]*\\{([^}]*)\\}`, 'g')))
       for (const member of (match[1] as string).split(/[;\n]/)) {
         const prop = member.match(/^\s*(?:readonly\s+)?([A-Za-z_$][\w$]*)\??\s*:/)?.[1]
         if (prop) props.add(prop)
@@ -202,14 +225,125 @@ function libraryProps(texts: string[], name: string) {
   return props
 }
 
-/** Whether a local component with an app's own name copies the library's: its props or its variants function, or it says it is the library's. */
-function replicates(text: string, name: string, lib: string, texts: string[]) {
-  if (text.includes(lib) || new RegExp(`\\b${escapeRegExp(name[0]!.toLowerCase() + name.slice(1))}Variants\\b`).test(text)) return true
-  const props = [...libraryProps(texts, name)].filter(prop => !/^(children|className|style|id|ref|key|asChild)$/.test(prop))
-  return props.filter(prop => new RegExp(`\\b${escapeRegExp(prop)}\\b`).test(text)).length >= 2
+/** The keys of the object pattern or type whose `{` is at `open` in scrubbed code: `{ a, b = 1, c: d, ...rest }`, `{ a?: T; readonly b: U }`. */
+function keysOf(code: string, open: number) {
+  const keys = new Set<string>()
+  const close = closingIn(code, open)
+  if (close < 0) return keys
+  let depth = 0
+  let start = open + 1
+  const take = (end: number) => {
+    const key = code.slice(start, end).match(/^\s*(?:readonly\s+)?([A-Za-z_$][\w$]*)/)?.[1]
+    if (key) keys.add(key)
+  }
+  for (let i = open + 1; i < close; i++) {
+    const char = code[i] as string
+    if ('({[<'.includes(char)) depth++
+    // `=>` in a member's function type closes nothing
+    else if (')}]'.includes(char) || (char === '>' && code[i - 1] !== '=')) depth--
+    else if (depth === 0 && /[,;\n]/.test(char)) {
+      take(i)
+      start = i + 1
+    }
+  }
+  take(close)
+  return keys
 }
 
-/** Folders of primitives (`components/ui/`, `primitives/`): a component there under a library name is a copy of the library's, whatever else it imports. */
+/** Where a component's parameter list opens: `function Name(`, `= (…) =>`, `= async function (`, through `forwardRef(`, `memo(` and other wrappers. */
+function paramsAt(code: string, at: number): number | undefined {
+  const header = /^[^(=]*?(?:\bfunction\b\s*\*?\s*[\w$]*\s*(?:<[^()]*>)?\s*(?=\()|=(?!=))/.exec(code.slice(at))
+  if (!header) return undefined
+  let i = at + header[0].length
+  for (let hops = 0; hops < 4; hops++) {
+    const rest = code.slice(i)
+    const lead = rest.match(/^\s*(?:async\s+)?/)?.[0] ?? ''
+    i += lead.length
+    if (code[i] === '(') return i
+    const fn = /^function\b\s*\*?\s*[\w$]*\s*(?:<[^()]*>)?\s*\(/.exec(code.slice(i))
+    if (fn) return i + fn[0].length - 1
+    // a wrapper: `React.forwardRef<…>(`, `memo(`
+    const call = /^[A-Za-z_$][\w$.]*\s*(?:<[^()]*>)?\s*\(/.exec(code.slice(i))
+    if (!call) return undefined
+    i += call[0].length
+  }
+  return undefined
+}
+
+/**
+ * The props a component takes: what it destructures from its first parameter, the members of that parameter's type
+ * (inline, or a type or interface of the file), and what it reads off a parameter it doesn't destructure (`props.size`).
+ */
+function declaredProps(code: string, at: number) {
+  const props = new Set<string>()
+  const open = paramsAt(code, at)
+  if (open === undefined) return props
+  const close = closingIn(code, open)
+  if (close < 0) return props
+  const first = code.slice(open + 1, close).match(/^\s*(\{|[A-Za-z_$][\w$]*)/)
+  if (!first) return props
+  let typeFrom: number
+  if (first[1] === '{') {
+    const brace = open + first[0].length
+    for (const key of keysOf(code, brace)) props.add(key)
+    typeFrom = closingIn(code, brace) + 1
+  } else {
+    const param = escapeRegExp(first[1] as string)
+    for (const read of code.matchAll(new RegExp(`(?<![\\w$.])${param}\\??\\.([A-Za-z_$][\\w$]*)`, 'g'))) props.add(read[1] as string)
+    typeFrom = open + 1 + first[0].length
+  }
+  const type = code.slice(typeFrom, close).match(/^\s*\??\s*:\s*(?:(\{)|([A-Za-z_$][\w$]*))/)
+  if (type?.[1]) for (const key of keysOf(code, typeFrom + type[0].length - 1)) props.add(key)
+  else if (type?.[2]) {
+    const local = escapeRegExp(type[2])
+    const declared = new RegExp(`\\binterface\\s+${local}\\b[^{]*\\{|\\btype\\s+${local}\\s*(?:<[^=]*>)?\\s*=\\s*\\{`).exec(code)
+    if (declared) for (const key of keysOf(code, declared.index + declared[0].length - 1)) props.add(key)
+  }
+  return props
+}
+
+/** One org library as the app has it installed. */
+interface Library {
+  lib: string
+  names: Set<string>
+  texts: string[]
+  /** the org libraries it is built on (its dependencies): building on it builds on them */
+  covers: string[]
+}
+
+/**
+ * Whether the component defined at `at` copies the library's of its name: it takes two of the props the library
+ * declares for it, calls its variants function (`badgeVariants`), with `element` draws the element it stands for
+ * (a `Table` drawing a `<table>`), or, with `mentions`, the file names the library.
+ */
+function copies(text: string, code: string, name: string, at: number, library: Library, { element = false, mentions = true } = {}) {
+  if (mentions && text.includes(library.lib)) return true
+  if (new RegExp(`\\b${escapeRegExp(name[0]!.toLowerCase() + name.slice(1))}Variants\\b`).test(code)) return true
+  if (element && new RegExp(`<${escapeRegExp(name.toLowerCase())}[\\s>/]`).test(code)) return true
+  const theirs = libraryProps(library.texts, name)
+  return [...declaredProps(code, at)].filter(prop => theirs.has(prop) && !TRIVIAL.test(prop)).length >= 2
+}
+
+/**
+ * A CMS block's variant named after its file (`variants/card.tsx` exporting `Card`) or a block named after its own
+ * (`banner.block.tsx` exporting `Banner`): the editor's choice of layout, not the library's component.
+ */
+function variantName(path: string, name: string) {
+  const stem = path.match(/(?:^|\/)variants\/([^/]+?)\.[cm]?[jt]sx?$/)?.[1] ?? path.match(/(?:^|\/)([^/]+?)\.block\.[cm]?[jt]sx?$/)?.[1]
+  return stem !== undefined && stem.replace(/(^|[-_.])(\w)/g, (_, __, char: string) => char.toUpperCase()) === name
+}
+
+/** Whether the file uses two or more parts of one library component (`Dialog`, `DialogContent`; `FormItem`, `FormLabel` of `Form`). */
+const usesParts = (used: string[], names: Set<string>) =>
+  [...names].some(base => used.filter(part => part.startsWith(base) && (part === base || /^[A-Z]/.test(part.slice(base.length)))).length >= 2)
+
+/** The relative module a component loads at run time and reads its name off (`import('./Carousel').then(m => m.Carousel)`, `const { X } = await import('./X')`). */
+function loadsFrom(text: string, code: string, name: string) {
+  if (!new RegExp(`\\.${escapeRegExp(name)}\\b|\\{\\s*${escapeRegExp(name)}\\b`).test(code)) return []
+  return [...scrub(text).uncommented.matchAll(/\bimport\s*\(\s*['"](\.{1,2}\/[^'"]*)['"]\s*\)/g)].map(match => match[1] as string)
+}
+
+/** Folders of primitives (`components/ui/`, `primitives/`): a component there under a library name is a copy of the library's, unless it is made of the parts of one library component. */
 const PRIMITIVES = /(^|\/)(ui|primitives)\//
 
 /**
@@ -226,7 +360,7 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
     const hits: string[] = []
     const unread: string[] = []
     const read: string[] = []
-    const libraries = new Map<string, { lib: string; names: Set<string>; texts: string[] }[]>()
+    const libraries = new Map<string, Library[]>()
     for (const { pkg, lib } of users) {
       const root = await libraryRoot(co, pkg, packages, lib, depth)
       const library = root === undefined ? undefined : await libraryComponents(co, root)
@@ -235,7 +369,7 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
         continue
       }
       read.push(`${lib}: ${plural(library.names.size, 'component')} from ${library.entry}`)
-      libraries.set(pkg.dir, [...(libraries.get(pkg.dir) ?? []), { lib, names: library.names, texts: library.texts }])
+      libraries.set(pkg.dir, [...(libraries.get(pkg.dir) ?? []), { lib, names: library.names, texts: library.texts, covers: library.covers }])
     }
     for (const pkg of new Set(users.map(user => user.pkg))) {
       const own = libraries.get(pkg.dir) ?? []
@@ -244,31 +378,44 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
       const files = co.files.filter(
         path => isDeployed(path) && /\.[cm]?[tj]sx?$/.test(path) && ownerOf(path, packages) === pkg && !libraryDirs.some(dir => path.startsWith(`${dir}/`)),
       )
-      for (const path of files) {
-        const text = await co.read(path)
-        if (!text) continue
+
+      /** The forks a file defines, by name: its line and why. With `follow`, a lazy loader is judged by the component it loads. */
+      const judge = async (path: string, text: string, follow: boolean) => {
+        const found = new Map<string, { line: number; why: string }>()
         const defined = definedComponents(text)
-        if (defined.size === 0) continue
+        if (defined.size === 0) return found
         const taken = new Map(own.map(library => [library.lib, importedFrom(text, library.lib)]))
         // code only: `Ui.Button` in a string or a comment is no use of the namespace
         const { code } = scrub(text)
+        const primitive = PRIMITIVES.test(path)
+        /** The library's components the file imports and uses. */
+        const used = (library: Library) => [...taken.get(library.lib)!.names].filter(imported => library.names.has(imported))
         // building on a library: one of its components or its namespace is imported and used (`cn` alone is no component)
-        const buildsOn = (library: (typeof own)[number]) => {
-          const { names, namespaces } = taken.get(library.lib)!
-          return namespaces.length > 0 || [...names].some(imported => library.names.has(imported))
-        }
+        const buildsOnItself = (library: Library) => taken.get(library.lib)!.namespaces.length > 0 || used(library).length > 0
+        /** The library and the org libraries built on it (@utegsk/ui on modo-ui): building on any of them builds on it. */
+        const covering = (library: Library) => [library, ...own.filter(other => other !== library && other.covers.includes(library.lib))]
+        const buildsOn = (library: Library) => covering(library).some(buildsOnItself)
         /** Why `name` is a fork of `library`, or nothing when it wraps, re-exports or composes it. */
-        const forks = (name: string, library: (typeof own)[number]) => {
+        const forks = (name: string, at: number, library: Library) => {
           const mine = taken.get(library.lib)!
           if (mine.names.has(name)) return
-          if (APP_SPECIFIC.test(name) && !replicates(text, name, library.lib, library.texts)) return
+          if (APP_SPECIFIC.test(name) && !copies(text, code, name, at, library)) return
           if (mine.namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(code))) return
+          // a CMS variant or block named after the editor's choice is the site's own, unless it copies the library's
+          if (!primitive && variantName(path, name) && !copies(text, code, name, at, library, { element: true })) return
           // A section built from the same library composes it (a `Table` block made of its PageSection). Built only from
           // another org library (a Table block of @utegsk/ui's PageSection, though modo-ui exports Table), it composes
-          // that one unless it copies this library's own (its props or its variants). A primitive copies whatever it imports.
-          const composes = buildsOn(library) || (own.some(other => other !== library && buildsOn(other)) && !replicates(text, name, library.lib, library.texts))
-          if (composes && !PRIMITIVES.test(path)) return
-          return `${composes ? ' in a primitives folder' : " without using the library's components"}, though ${library.lib} exports ${name}`
+          // that one unless it copies this library's own (its props or its variants).
+          const composes = buildsOn(library) || (own.some(other => other !== library && buildsOn(other)) && !copies(text, code, name, at, library))
+          if (composes && !primitive) return
+          // A primitive made of one library component's parts (a Modal of Dialog, DialogContent and DialogTitle) composes
+          // it, unless it copies this library's of its name. One library component inside its own markup is a copy.
+          const parts = covering(library).some(other => usesParts(used(other), other.names))
+          if (composes && parts && !copies(text, code, name, at, library, { element: true, mentions: false })) return
+          if (composes) return ` in a primitives folder, though ${library.lib} exports ${name}`
+          const helpers = [...mine.names].filter(imported => !library.names.has(imported))
+          const uses = helpers.length ? ` using only ${library.lib}'s ${helpers.join(', ')}, none of its components` : " without using the library's components"
+          return `${uses}, though ${library.lib} exports ${name}`
         }
         /** The component wraps or re-exports one library's own of that name: no fork of any library's. */
         const supplied = (name: string) =>
@@ -276,16 +423,39 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
             ({ names, namespaces }) =>
               names.has(name) || namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(code)),
           )
-        for (const [name, line] of defined) {
+        /** The file a lazy loader loads `name` from, when it defines that component. */
+        const loaded = async (name: string) => {
+          for (const spec of loadsFrom(text, code, name)) {
+            const target = await resolveFile(co, posix.normalize(posix.join(posix.dirname(path), spec)))
+            if (target && definedComponents(target.text).has(name)) return target
+          }
+          return undefined
+        }
+        for (const [name, { line, at }] of defined) {
           if (supplied(name)) continue
           // every library that exports the name judges it, so building on one never excuses a copy of the other's;
           // one hit per component, from the first library it forks
           const why = own
             .filter(library => library.names.has(name))
-            .map(library => forks(name, library))
+            .map(library => forks(name, at, library))
             .find(Boolean)
-          if (why) hits.push(`${path}:${line} defines ${name}${why}`)
+          if (!why) continue
+          // a lazy loader (`dynamic(() => import('./Carousel').then(m => m.Carousel))`) is what it loads: one step
+          const target = follow ? await loaded(name) : undefined
+          if (target) {
+            const theirs = (await judge(target.path, target.text, false)).get(name)
+            if (theirs) found.set(name, { line, why: ` by loading ${target.path}:${theirs.line}, which defines it${theirs.why}` })
+            continue
+          }
+          found.set(name, { line, why })
         }
+        return found
+      }
+
+      for (const path of files) {
+        const text = await co.read(path)
+        if (!text) continue
+        for (const [name, { line, why }] of await judge(path, text, true)) hits.push(`${path}:${line} defines ${name}${why}`)
       }
     }
     if (hits.length) return { fail: `${plural(hits.length, 'component')} forked from the library instead of imported: ${listed(hits)}` }
