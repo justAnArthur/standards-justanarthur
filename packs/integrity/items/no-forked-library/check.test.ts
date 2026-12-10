@@ -333,7 +333,7 @@ test('CMS variants named after their file and blocks that only pick a variant pa
   const outcome = await run(
     site({
       'src/blocks/hero/config.ts': blockConfig('hero'),
-      'src/blocks/stats/config.ts': blockConfig('stats'),
+      'src/blocks/stats/config.ts': "import type { Block } from 'payload'\nexport default { slug: 'stats', fields: [] } satisfies Block\n",
       'src/blocks/tabs/config.ts': blockConfig('tabs'),
       'src/blocks/hero/variants/badge.tsx': [
         "import { BlockSection } from '@/shared/BlockSection'",
@@ -609,5 +609,47 @@ test("junk: a variants folder that isn't a block's (no block config beside it) g
   )
   expect(outcome.evidence).toBe(
     "1 component forked from the library instead of imported: src/components/variants/badge.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge",
+  )
+})
+
+test('junk: a fork that imports the real component in an effect is no lazy loader', async () => {
+  const outcome = await run(
+    site({
+      'src/components/badge.tsx': [
+        "import { useEffect } from 'react'",
+        'export function Badge({ label }: { label: string }) {',
+        "  useEffect(() => { import('./badge-real').then((m) => m.Badge) }, [])",
+        '  return <span className="rounded px-2">{label}</span>',
+        '}',
+      ].join('\n'),
+      'src/components/badge-real.tsx':
+        "import { Badge as UiBadge } from '@utegsk/ui'\nexport function Badge({ label }: { label: string }) {\n  return <UiBadge>{label}</UiBadge>\n}\n",
+      'src/components/lazy-badge.tsx': [
+        'export async function Badge({ label }: { label: string }) {',
+        '  const load = async () => {',
+        "    const { Badge: Real } = await import('./badge-real')",
+        '    return Real',
+        '  }',
+        '  await load()',
+        '  return <span className="rounded px-2">{label}</span>',
+        '}',
+      ].join('\n'),
+    }),
+  )
+  expect(outcome.evidence).toBe(
+    "2 components forked from the library instead of imported: src/components/badge.tsx:2 defines Badge without using the library's components, though @utegsk/ui exports Badge; src/components/lazy-badge.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge",
+  )
+})
+
+test("junk: a config that names a block only in a comment or a string doesn't make a block's folder", async () => {
+  const outcome = await run(
+    site({
+      'src/blocks/promo/config.ts': "// Block slug: promo\nexport const note = 'Block { slug: promo }'\nexport const promo = { name: 'promo' }\n",
+      'src/blocks/promo/variants/badge.tsx':
+        'export function Badge({ label }: { label: string }) {\n  return <span className="rounded px-2">{label}</span>\n}\n',
+    }),
+  )
+  expect(outcome.evidence).toBe(
+    "1 component forked from the library instead of imported: src/blocks/promo/variants/badge.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge",
   )
 })

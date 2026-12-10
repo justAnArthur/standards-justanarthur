@@ -398,7 +398,34 @@ async function variantName(co: Checkout, path: string, name: string) {
   const folder = match[1] ?? '.'
   for (const file of co.files.filter(file => posix.dirname(file) === folder && /(^|\.)config\.[cm]?[jt]s$/.test(posix.basename(file)))) {
     const text = await co.read(file)
-    if (text && /\bBlock\b/.test(text) && /\bslug\s*:/.test(text)) return true
+    if (text && declaresBlock(text)) return true
+  }
+  return false
+}
+
+/**
+ * Whether a config declares a Payload block in its code (comments and strings aside): an object with a `slug` typed
+ * as one (`const Hero: Block = { slug: … }`) or checked against it (`{ slug: … } satisfies Block`).
+ */
+function declaresBlock(text: string) {
+  const { code } = scrub(text)
+  const hasSlug = (open: number, close: number) => open >= 0 && close > open && /\bslug\s*:/.test(code.slice(open, close))
+  for (const match of code.matchAll(/:\s*Block\s*=\s*\{/g)) {
+    const open = (match.index ?? 0) + match[0].length - 1
+    if (hasSlug(open, closingIn(code, open))) return true
+  }
+  for (const match of code.matchAll(/\}\s*(?:as\s+const\s+)?satisfies\s+Block\b/g)) {
+    const close = match.index ?? 0
+    let depth = 0
+    let open = -1
+    for (let i = close; i >= 0; i--) {
+      if (code[i] === '}') depth++
+      else if (code[i] === '{' && --depth === 0) {
+        open = i
+        break
+      }
+    }
+    if (hasSlug(open, close)) return true
   }
   return false
 }
@@ -408,18 +435,40 @@ const usesParts = (used: string[], names: Set<string>) =>
   [...names].some(base => used.filter(part => part.startsWith(base) && (part === base || /^[A-Z]/.test(part.slice(base.length)))).length >= 2)
 
 /**
- * The relative modules the component defined at `at` loads at run time and reads its name off, inside its own
- * definition (`dynamic(() => import('./Carousel').then(m => m.Carousel))`, `const { X } = await import('./X')`): an
- * import elsewhere in the file loads nothing for it.
+ * The relative module the component defined at `at` is a loader of, when its own value is the loader: a `const` whose
+ * initializer is `dynamic(() => import('./X')…)`, `lazy(() => import('./X'))` or `import('./X').then(…)`, or a function
+ * whose own body (not a callback in it) does `const { X } = await import('./X')`. An import anywhere else (an effect,
+ * another export) loads nothing for it.
  */
 function loadsFrom(text: string, code: string, name: string, at: number) {
+  const { uncommented } = scrub(text)
+  const specAt = (index: number) => uncommented.slice(index).match(/^import\s*\(\s*['"](\.{1,2}\/[^'"]*)['"]\s*\)/)?.[1]
+  const definition = code.slice(at)
+  const initializer = /^[^(=]*?\bfunction\b/.test(definition) ? null : /^[^(=]*?=(?!=)\s*/.exec(definition)
+  if (initializer) {
+    const from = at + initializer[0].length
+    const wrapper = /^(?:[A-Za-z_$][\w$]*\.)?(?:dynamic|lazy)\s*(?:<[^()]*>)?\s*\(\s*(?:async\s*)?\(\s*\)\s*=>\s*/.exec(code.slice(from))
+    const call = from + (wrapper?.[0].length ?? 0)
+    const spec = specAt(call)
+    return spec && (wrapper || /^import\s*\([^)]*\)\s*\.then\b/.test(code.slice(call))) ? [spec] : []
+  }
+  const open = paramsAt(code, at)
+  const params = open === undefined ? -1 : closingIn(code, open)
+  const body = params < 0 ? -1 : code.indexOf('{', params)
+  if (body < 0) return []
   const end = extentOf(code, at)
-  if (!new RegExp(`\\.${escapeRegExp(name)}\\b|\\{\\s*${escapeRegExp(name)}\\b`).test(code.slice(at, end))) return []
-  return [
-    ...scrub(text)
-      .uncommented.slice(at, end)
-      .matchAll(/\bimport\s*\(\s*['"](\.{1,2}\/[^'"]*)['"]\s*\)/g),
-  ].map(match => match[1] as string)
+  const specs: string[] = []
+  const pattern = /\b(?:const|let|var)\s*\{([^}]*)\}\s*=\s*await\s+(?=import\s*\()/g
+  pattern.lastIndex = body
+  for (let match = pattern.exec(code); match && match.index < end; match = pattern.exec(code)) {
+    if (!new RegExp(`(?:^|,)\\s*${escapeRegExp(name)}\\b`).test(match[1] as string)) continue
+    // at the body's own level: no bracket between its `{` and the statement is still open
+    let depth = 0
+    for (const char of code.slice(body + 1, match.index)) depth += '({['.includes(char) ? 1 : ')}]'.includes(char) ? -1 : 0
+    const spec = depth === 0 ? specAt(match.index + match[0].length) : undefined
+    if (spec) specs.push(spec)
+  }
+  return specs
 }
 
 /** Folders of primitives (`components/ui/`, `primitives/`): a component there under a library name is a copy of the library's, unless it is made of the parts of one library component. */
