@@ -1,6 +1,20 @@
 import { posix } from 'node:path'
 import type { Context, Outcome } from 'just-standards/sdk'
-import { type Checkout, closingIn, depthInRepo, inRepo, isDeployed, lineAt, listed, ownerOf, type Package, packagesOf, plural, scrub } from '../../integrity.ts'
+import {
+  type Checkout,
+  closingIn,
+  depthInRepo,
+  inRepo,
+  isDeployed,
+  lineAt,
+  listed,
+  nestedFunctions,
+  ownerOf,
+  type Package,
+  packagesOf,
+  plural,
+  scrub,
+} from '../../integrity.ts'
 
 /** The org's component libraries: an app that depends on one builds its interface from it. */
 export const UI_LIBRARIES = ['@utegsk/ui', '@justanarthur/modo-ui']
@@ -437,7 +451,7 @@ const usesParts = (used: string[], names: Set<string>) =>
 /**
  * The relative module the component defined at `at` is a loader of, when its own value is the loader: a `const` whose
  * initializer is `dynamic(() => import('./X')…)`, `lazy(() => import('./X'))` or `import('./X').then(…)`, or a function
- * whose own body (not a callback in it) does `const { X } = await import('./X')` and returns `<X …>`. An import anywhere else (an effect,
+ * whose own body (not a callback in it) does `const { X } = await import('./X')` and every return of its own is `<X …>`. An import anywhere else (an effect,
  * another export) loads nothing for it.
  */
 function loadsFrom(text: string, code: string, name: string, at: number) {
@@ -470,11 +484,14 @@ function loadsFrom(text: string, code: string, name: string, at: number) {
     // the name it binds the component to: `X`, or `Y` in `X: Y`
     const local = (match[1] as string).match(new RegExp(`(?:^|,)\\s*${escapeRegExp(name)}\\s*(?::\\s*([A-Za-z_$][\\w$]*))?\\s*(?=,|$)`))
     if (!local || !topLevel(match.index)) continue
-    // and renders it: the body returns it as JSX (`return <Render {...props} />`), not markup of its own
-    const rendered = new RegExp(`\\breturn\\s*\\(?\\s*<${escapeRegExp(local[1] ?? name)}[\\s/>]`, 'g')
-    rendered.lastIndex = match.index
-    let returns = false
-    for (let found = rendered.exec(code); found && found.index < end && !returns; found = rendered.exec(code)) returns = topLevel(found.index)
+    // and renders it: every return of its own (not a callback's) returns it as JSX (`return <Render {...props} />`), so no
+    // early or dead branch can hand back markup of its own
+    const callbacks = nestedFunctions(code, body, end)
+    const own = [...code.slice(body, end).matchAll(/\breturn\b/g)]
+      .map(found => body + (found.index ?? 0))
+      .filter(index => !callbacks.some(([from, to]) => index > from && index < to))
+    const renders = new RegExp(`^return\\s*\\(?\\s*<${escapeRegExp(local[1] ?? name)}[\\s/>]`)
+    const returns = own.length > 0 && own.every(index => renders.test(code.slice(index)))
     const spec = returns ? specAt(match.index + match[0].length) : undefined
     if (spec) specs.push(spec)
   }

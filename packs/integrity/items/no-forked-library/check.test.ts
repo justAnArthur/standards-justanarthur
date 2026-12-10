@@ -685,3 +685,40 @@ test('junk: a component that awaits the real one but returns its own markup is n
     "2 components forked from the library instead of imported: src/components/own.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge; src/components/renamed.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge",
   )
 })
+
+test('junk: a loader that returns the real component on one branch and its own markup on another is judged as itself', async () => {
+  const outcome = await run(
+    site({
+      'src/components/badge-real.tsx':
+        "import { Badge as UiBadge } from '@utegsk/ui'\nexport function Badge({ label }: { label: string }) {\n  return <UiBadge>{label}</UiBadge>\n}\n",
+      'src/components/early.tsx': [
+        'export async function Badge({ label, on }: { label: string; on?: boolean }) {',
+        "  const { Badge: Real } = await import('./badge-real')",
+        '  if (on) return <Real label={label} />',
+        '  return <article className="rounded px-2">{label}</article>',
+        '}',
+      ].join('\n'),
+      'src/components/dead.tsx': [
+        'export async function Badge({ label }: { label: string }) {',
+        "  const { Badge: Real } = await import('./badge-real')",
+        '  if (false) {',
+        '    return <Real label={label} />',
+        '  }',
+        '  return <article className="rounded px-2">{label}</article>',
+        '}',
+      ].join('\n'),
+      'src/components/mapped.tsx': [
+        'export async function Badge({ labels }: { labels: string[] }) {',
+        "  const { Badge: Real } = await import('./badge-real')",
+        '  const items = labels.map((label) => {',
+        '    return label.trim()',
+        '  })',
+        '  return <Real label={items.join()} />',
+        '}',
+      ].join('\n'),
+    }),
+  )
+  expect(outcome.evidence).toBe(
+    "2 components forked from the library instead of imported: src/components/dead.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge; src/components/early.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge",
+  )
+})
