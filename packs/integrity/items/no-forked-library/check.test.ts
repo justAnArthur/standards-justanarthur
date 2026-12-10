@@ -212,19 +212,19 @@ test('a section built from one org library passes though the other library expor
     }),
     'package.json': nextApp({ dependencies: { '@utegsk/ui': '^3.1.0', '@justanarthur/modo-ui': '^1.0.0' } }),
     'node_modules/@justanarthur/modo-ui/package.json': JSON.stringify({ name: '@justanarthur/modo-ui', version: '1.0.0', types: 'dist/index.d.ts' }),
-    'node_modules/@justanarthur/modo-ui/dist/index.d.ts': "export declare function Table(): any;\nexport declare function Button(): any;\n",
+    'node_modules/@justanarthur/modo-ui/dist/index.d.ts': 'export declare function Table(): any;\nexport declare function Button(): any;\n',
   })
   expect(outcome.state).toBe('pass')
 })
 
-test('junk: a copy of one library\'s component that only imports helpers from the other still fails', async () => {
+test("junk: a copy of one library's component that only imports helpers from the other still fails", async () => {
   const outcome = await run({
     ...site({
       'src/components/button.tsx': ["import { cn } from '@utegsk/ui'", 'export function Button() {', '  return <button className={cn("b")} />', '}'].join('\n'),
     }),
     'package.json': nextApp({ dependencies: { '@utegsk/ui': '^3.1.0', '@justanarthur/modo-ui': '^1.0.0' } }),
     'node_modules/@justanarthur/modo-ui/package.json': JSON.stringify({ name: '@justanarthur/modo-ui', version: '1.0.0', types: 'dist/index.d.ts' }),
-    'node_modules/@justanarthur/modo-ui/dist/index.d.ts': "export declare function Table(): any;\nexport declare function Button(): any;\n",
+    'node_modules/@justanarthur/modo-ui/dist/index.d.ts': 'export declare function Table(): any;\nexport declare function Button(): any;\n',
   })
   expect(outcome.state).toBe('fail')
   expect(outcome.evidence).toContain('src/components/button.tsx:2 defines Button')
@@ -247,6 +247,25 @@ test("junk: a copy of one library's component beside another library's section f
   })
   expect(outcome.state).toBe('fail')
   expect(outcome.evidence).toContain('though @justanarthur/modo-ui exports Pill')
+})
+
+test("junk: a copy of the other library's component wrapped in this library's section fails, though both export its name", async () => {
+  const outcome = await run({
+    ...site({
+      'src/blocks/components/company/Table.tsx': [
+        "import { PageSection } from '@utegsk/ui'",
+        "export function Table({ rows, density, striped }: { rows: string[]; density?: 'compact'; striped?: boolean }) {",
+        '  return <PageSection><table data-density={density} data-striped={striped}>{rows.map(r => <tr key={r}><td>{r}</td></tr>)}</table></PageSection>',
+        '}',
+      ].join('\n'),
+    }),
+    'package.json': nextApp({ dependencies: { '@utegsk/ui': '^3.1.0', '@justanarthur/modo-ui': '^1.0.0' } }),
+    'node_modules/@justanarthur/modo-ui/package.json': JSON.stringify({ name: '@justanarthur/modo-ui', version: '1.0.0', types: 'dist/index.d.ts' }),
+    'node_modules/@justanarthur/modo-ui/dist/index.d.ts':
+      "export interface TableProps { rows: string[]; density?: 'compact' | 'roomy'; striped?: boolean }\nexport declare function Table(props: TableProps): any;\n",
+  })
+  expect(outcome.state).toBe('fail')
+  expect(outcome.evidence).toContain("defines Table without using the library's components, though @justanarthur/modo-ui exports Table")
 })
 
 test('an import written in a comment is no import', async () => {

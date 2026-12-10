@@ -175,7 +175,9 @@ function definedComponents(text: string) {
       const [local, exported] = part.trim().split(/\s+as\s+/)
       const name = (exported ?? local)?.trim()
       if (!name || !local || !/^[A-Z]/.test(name)) continue
-      const declared = code.match(new RegExp(`\\b(?:function\\s*\\*?\\s*|class\\s+)${escapeRegExp(local.trim())}\\b|\\b(?:const|let|var)\\s+${escapeRegExp(local.trim())}\\b`))
+      const declared = code.match(
+        new RegExp(`\\b(?:function\\s*\\*?\\s*|class\\s+)${escapeRegExp(local.trim())}\\b|\\b(?:const|let|var)\\s+${escapeRegExp(local.trim())}\\b`),
+      )
       if (!declared) continue
       const after = (declared.index ?? 0) + declared[0].length
       if (/^(?:const|let|var)/.test(declared[0]) && !COMPONENT_VALUE.test(code.slice(after, after + 200))) continue
@@ -240,11 +242,7 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
       if (own.length === 0) continue
       const libraryDirs = own.flatMap(({ lib }) => packages.find(other => other.name === lib)?.dir ?? []).filter(dir => dir !== '.')
       const files = co.files.filter(
-        path =>
-          isDeployed(path) &&
-          /\.[cm]?[tj]sx?$/.test(path) &&
-          ownerOf(path, packages) === pkg &&
-          !libraryDirs.some(dir => path.startsWith(`${dir}/`)),
+        path => isDeployed(path) && /\.[cm]?[tj]sx?$/.test(path) && ownerOf(path, packages) === pkg && !libraryDirs.some(dir => path.startsWith(`${dir}/`)),
       )
       for (const path of files) {
         const text = await co.read(path)
@@ -257,22 +255,27 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
           const { names, namespaces } = taken.get(library.lib)!
           return namespaces.length > 0 || [...names].some(imported => library.names.has(imported))
         }
-        for (const [name, line] of defined) {
-          // the first library that exports the name judges it; one hit per component
-          const library = own.find(candidate => candidate.names.has(name))
-          if (!library) continue
+        /** Why `name` is a fork of `library`, or nothing when it wraps, re-exports or composes it. */
+        const forks = (name: string, library: (typeof own)[number]) => {
           const mine = taken.get(library.lib)!
-          if (mine.names.has(name)) continue
-          if (APP_SPECIFIC.test(name) && !replicates(text, name, library.lib, library.texts)) continue
-          if (mine.namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(text))) continue
+          if (mine.names.has(name)) return
+          if (APP_SPECIFIC.test(name) && !replicates(text, name, library.lib, library.texts)) return
+          if (mine.namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(text))) return
           // A section built from the same library composes it (a `Table` block made of its PageSection). Built only from
           // another org library (a Table block of @utegsk/ui's PageSection, though modo-ui exports Table), it composes
           // that one unless it copies this library's own (its props or its variants). A primitive copies whatever it imports.
           const composes = buildsOn(library) || (own.some(other => other !== library && buildsOn(other)) && !replicates(text, name, library.lib, library.texts))
-          if (composes && !PRIMITIVES.test(path)) continue
-          hits.push(
-            `${path}:${line} defines ${name}${composes ? ' in a primitives folder' : " without using the library's components"}, though ${library.lib} exports ${name}`,
-          )
+          if (composes && !PRIMITIVES.test(path)) return
+          return `${composes ? ' in a primitives folder' : " without using the library's components"}, though ${library.lib} exports ${name}`
+        }
+        for (const [name, line] of defined) {
+          // every library that exports the name judges it, so building on one never excuses a copy of the other's;
+          // one hit per component, from the first library it forks
+          const why = own
+            .filter(library => library.names.has(name))
+            .map(library => forks(name, library))
+            .find(Boolean)
+          if (why) hits.push(`${path}:${line} defines ${name}${why}`)
         }
       }
     }
