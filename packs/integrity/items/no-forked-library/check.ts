@@ -268,7 +268,14 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
           if (composes && !PRIMITIVES.test(path)) return
           return `${composes ? ' in a primitives folder' : " without using the library's components"}, though ${library.lib} exports ${name}`
         }
+        /** The component wraps or re-exports one library's own of that name: no fork of any library's. */
+        const supplied = (name: string) =>
+          [...taken.values()].some(
+            ({ names, namespaces }) =>
+              names.has(name) || namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(text)),
+          )
         for (const [name, line] of defined) {
+          if (supplied(name)) continue
           // every library that exports the name judges it, so building on one never excuses a copy of the other's;
           // one hit per component, from the first library it forks
           const why = own

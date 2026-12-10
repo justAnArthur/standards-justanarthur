@@ -268,6 +268,30 @@ test("junk: a copy of the other library's component wrapped in this library's se
   expect(outcome.evidence).toContain("defines Table without using the library's components, though @justanarthur/modo-ui exports Table")
 })
 
+test("a wrapper of one library's component passes though the other library exports its name, in ui/ or with shared props", async () => {
+  const outcome = await run({
+    ...site({
+      'src/components/ui/button.tsx': [
+        "import { Button as UiButton } from '@utegsk/ui'",
+        "export function Button({ variant, size }: { variant?: 'solid'; size?: 'sm' }) {",
+        '  return <UiButton variant={variant} size={size} />',
+        '}',
+      ].join('\n'),
+      'src/components/link.tsx': [
+        "import * as Ui from '@utegsk/ui'",
+        'export function Link({ href, variant, external }: { href: string; variant?: string; external?: boolean }) {',
+        '  return <Ui.Link href={href} variant={variant} external={external} />',
+        '}',
+      ].join('\n'),
+    }),
+    'package.json': nextApp({ dependencies: { '@utegsk/ui': '^3.1.0', '@justanarthur/modo-ui': '^1.0.0' } }),
+    'node_modules/@justanarthur/modo-ui/package.json': JSON.stringify({ name: '@justanarthur/modo-ui', version: '1.0.0', types: 'dist/index.d.ts' }),
+    'node_modules/@justanarthur/modo-ui/dist/index.d.ts':
+      "export interface ButtonProps { variant?: 'solid'; size?: 'sm' }\nexport declare function Button(props: ButtonProps): any;\nexport interface LinkProps { href: string; variant?: 'inline'; external?: boolean }\nexport declare function Link(props: LinkProps): any;\n",
+  })
+  expect(outcome.state).toBe('pass')
+})
+
 test('an import written in a comment is no import', async () => {
   const outcome = await run(
     site({
