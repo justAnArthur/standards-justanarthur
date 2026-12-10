@@ -182,3 +182,84 @@ test('a library installed only above the repository root is not read', async () 
   await rm(outer, { recursive: true, force: true })
   expect(outcome.state).toBe('error')
 })
+
+test('imports without semicolons are read one statement at a time', async () => {
+  // No semicolons: a clause that ran on to the library import took the lines before it, and their text became a regex.
+  const outcome = await run(
+    site({
+      'src/components/cta.tsx': [
+        "import dynamic from 'next/dynamic' // loaded lazily (see the docs)",
+        "import { cn } from '@/lib/cn'",
+        "import { Button as UiButton } from '@utegsk/ui'",
+        'export function Button({ className }: { className?: string }) {',
+        '  return <UiButton className={cn(className)} />',
+        '}',
+      ].join('\n'),
+    }),
+  )
+  expect(outcome.state).toBe('pass')
+})
+
+test('a section built from one org library passes though the other library exports its name', async () => {
+  const outcome = await run({
+    ...site({
+      'src/blocks/components/company/Table.tsx': [
+        "import { PageSection } from '@utegsk/ui'",
+        'export function Table({ rows }: { rows: string[] }) {',
+        '  return <PageSection><table>{rows.map(r => <tr key={r}><td>{r}</td></tr>)}</table></PageSection>',
+        '}',
+      ].join('\n'),
+    }),
+    'package.json': nextApp({ dependencies: { '@utegsk/ui': '^3.1.0', '@justanarthur/modo-ui': '^1.0.0' } }),
+    'node_modules/@justanarthur/modo-ui/package.json': JSON.stringify({ name: '@justanarthur/modo-ui', version: '1.0.0', types: 'dist/index.d.ts' }),
+    'node_modules/@justanarthur/modo-ui/dist/index.d.ts': "export declare function Table(): any;\nexport declare function Button(): any;\n",
+  })
+  expect(outcome.state).toBe('pass')
+})
+
+test('junk: a copy of one library\'s component that only imports helpers from the other still fails', async () => {
+  const outcome = await run({
+    ...site({
+      'src/components/button.tsx': ["import { cn } from '@utegsk/ui'", 'export function Button() {', '  return <button className={cn("b")} />', '}'].join('\n'),
+    }),
+    'package.json': nextApp({ dependencies: { '@utegsk/ui': '^3.1.0', '@justanarthur/modo-ui': '^1.0.0' } }),
+    'node_modules/@justanarthur/modo-ui/package.json': JSON.stringify({ name: '@justanarthur/modo-ui', version: '1.0.0', types: 'dist/index.d.ts' }),
+    'node_modules/@justanarthur/modo-ui/dist/index.d.ts': "export declare function Table(): any;\nexport declare function Button(): any;\n",
+  })
+  expect(outcome.state).toBe('fail')
+  expect(outcome.evidence).toContain('src/components/button.tsx:2 defines Button')
+})
+
+test("junk: a copy of one library's component beside another library's section fails when it copies its props", async () => {
+  const outcome = await run({
+    ...site({
+      'src/components/actions.tsx': [
+        "import { PageSection } from '@utegsk/ui'",
+        "export function Pill({ variant, size, loading }: { variant?: 'solid'; size?: 'sm'; loading?: boolean }) {",
+        '  return <PageSection><button data-variant={variant} data-size={size} disabled={loading} /></PageSection>',
+        '}',
+      ].join('\n'),
+    }),
+    'package.json': nextApp({ dependencies: { '@utegsk/ui': '^3.1.0', '@justanarthur/modo-ui': '^1.0.0' } }),
+    'node_modules/@justanarthur/modo-ui/package.json': JSON.stringify({ name: '@justanarthur/modo-ui', version: '1.0.0', types: 'dist/index.d.ts' }),
+    'node_modules/@justanarthur/modo-ui/dist/index.d.ts':
+      "export interface PillProps { variant?: 'solid'; size?: 'sm' | 'lg'; loading?: boolean }\nexport declare function Pill(props: PillProps): any;\n",
+  })
+  expect(outcome.state).toBe('fail')
+  expect(outcome.evidence).toContain('though @justanarthur/modo-ui exports Pill')
+})
+
+test('an import written in a comment is no import', async () => {
+  const outcome = await run(
+    site({
+      'src/components/cta.tsx': [
+        '// import Button wrapper from',
+        "import { Button as UiButton } from '@utegsk/ui'",
+        'export function Button() {',
+        '  return <UiButton />',
+        '}',
+      ].join('\n'),
+    }),
+  )
+  expect(outcome.state).toBe('pass')
+})
