@@ -1,5 +1,5 @@
 id: no-forked-library
-version: 3
+version: 4
 title: Components come from the org library, not a local copy of it
 label: forked library
 why: >-
@@ -10,10 +10,20 @@ why: >-
   workspace package; never a node_modules above the repo's root) and fails each `export function|const|class <Name>`
   (or `export { Name }`) in the app's deployed source that has a library name and isn't built on the library: the file
   uses no component it imports from it, or sits in a primitives folder (`ui/`, `primitives/`). An import nobody uses
-  counts as none. Names an app gives its own parts (Header, Footer, Logo, Link, Nav…) count only when the component
-  copies the library's: two of its props, its variants function, or a mention of the library. Re-exports, wrappers
-  that use the same name, `dynamic()` loaders and sections composed of library components pass. An app without one of
-  the libraries is n/a; one whose library can't be read is an error.
+  counts as none. Names an app gives its own parts (Header, Footer, Logo, Link, Nav…), and outside a primitives folder
+  a CMS variant named after its file in a block's folder (`<block>/variants/card.tsx` exporting `Card`, beside a
+  config whose code declares a Block with a slug: `: Block = {…}` or `satisfies Block`) or a block after its own (`banner.block.tsx`), count only when the component copies
+  the library's: two of the props the library declares for it (what it destructures or reads off its props, or, when
+  its props type can't be read, the library's prop names in its code), its variants function, or a mention of the
+  library; a variant also when it draws the element it is named for (a `Table` drawing a `<table>`). A section built
+  only from another org library passes unless it copies this one's. A primitive made of the parts of one library
+  component (a Modal of Dialog, DialogContent and DialogTitle; a library built on another, @utegsk/ui on modo-ui,
+  supplies that one's parts) passes unless it copies the same-named component. A lazy loader
+  (`dynamic(() => import('./Carousel').then(m => m.Carousel))`, `const { X } = await import('./X')` in the component's own body, every return of its own `<X …>`,
+  not a callback) is judged by the component it loads, one step. Re-exports, wrappers that use the same name and sections composed of library
+  components pass. Limit: a copy that renames the library's props (`tone` for `variant`) and draws no element of its
+  name isn't recognised by its props in those passing cases; review catches it. An app without one of the libraries is
+  n/a; one whose library can't be read is an error.
 applies_to: [repo]
 group: components
 tags: [code, structure]
