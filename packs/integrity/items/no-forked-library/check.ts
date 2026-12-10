@@ -250,6 +250,8 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
         const defined = definedComponents(text)
         if (defined.size === 0) continue
         const taken = new Map(own.map(library => [library.lib, importedFrom(text, library.lib)]))
+        // code only: `Ui.Button` in a string or a comment is no use of the namespace
+        const { code } = scrub(text)
         // building on a library: one of its components or its namespace is imported and used (`cn` alone is no component)
         const buildsOn = (library: (typeof own)[number]) => {
           const { names, namespaces } = taken.get(library.lib)!
@@ -260,7 +262,7 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
           const mine = taken.get(library.lib)!
           if (mine.names.has(name)) return
           if (APP_SPECIFIC.test(name) && !replicates(text, name, library.lib, library.texts)) return
-          if (mine.namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(text))) return
+          if (mine.namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(code))) return
           // A section built from the same library composes it (a `Table` block made of its PageSection). Built only from
           // another org library (a Table block of @utegsk/ui's PageSection, though modo-ui exports Table), it composes
           // that one unless it copies this library's own (its props or its variants). A primitive copies whatever it imports.
@@ -272,7 +274,7 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
         const supplied = (name: string) =>
           [...taken.values()].some(
             ({ names, namespaces }) =>
-              names.has(name) || namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(text)),
+              names.has(name) || namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(code)),
           )
         for (const [name, line] of defined) {
           if (supplied(name)) continue

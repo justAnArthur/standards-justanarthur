@@ -292,6 +292,23 @@ test("a wrapper of one library's component passes though the other library expor
   expect(outcome.state).toBe('pass')
 })
 
+test("junk: a namespace named only in a string or a comment doesn't make a primitive a wrapper", async () => {
+  const outcome = await run(
+    site({
+      'src/components/ui/button.tsx': [
+        "import * as Ui from '@utegsk/ui'",
+        '// unlike Ui.Button, this one is ours',
+        "export const label = 'Ui.Button'",
+        'export function Button() {',
+        '  return <Ui.PageSection><button /></Ui.PageSection>',
+        '}',
+      ].join('\n'),
+    }),
+  )
+  expect(outcome.state).toBe('fail')
+  expect(outcome.evidence).toContain('src/components/ui/button.tsx:4 defines Button in a primitives folder')
+})
+
 test('an import written in a comment is no import', async () => {
   const outcome = await run(
     site({
