@@ -1,5 +1,5 @@
 id: integrity
-version: 3
+version: 4
 title: Root-cause fixes
 description: >-
   Workaround code ("crutches") that makes a symptom go away and leaves the cause: a local fork of the org's component
@@ -30,6 +30,9 @@ items:
   # limits
   - no-instance-memory-limits
 changelog:
+  - version: 4
+    date: 2026-12-10
+    notes: "no-forked-library v3: every org library that exports a component's name judges it, not only the first, so a copy of modo-ui's Table wrapped in @utegsk/ui's PageSection fails when it copies modo-ui's props or variants (v2 let it through: building on the first library excused a copy of the second's). A component that wraps or re-exports either library's own of that name is still no fork."
   - version: 3
     date: 2026-12-10
     notes: "no-forked-library v2: an import clause holds no quote, so in code without semicolons it no longer runs on from an earlier import (which misread wrappers as forks and, with parentheses in a comment, broke the regex: an error on camasys); names from source are escaped before they become a pattern; imports written in comments are no imports; a section built from another org library's components (uteg-www's Table block, made of @utegsk/ui's PageSection, though modo-ui exports Table) passes unless it copies this library's props or variants."
