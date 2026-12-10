@@ -265,7 +265,9 @@ test("junk: a copy of the other library's component wrapped in this library's se
       "export interface TableProps { rows: string[]; density?: 'compact' | 'roomy'; striped?: boolean }\nexport declare function Table(props: TableProps): any;\n",
   })
   expect(outcome.state).toBe('fail')
-  expect(outcome.evidence).toContain("defines Table without using the library's components, though @justanarthur/modo-ui exports Table")
+  expect(outcome.evidence).toContain(
+    "defines Table with @utegsk/ui's components but a copy of @justanarthur/modo-ui's, though @justanarthur/modo-ui exports Table",
+  )
 })
 
 test("a wrapper of one library's component passes though the other library exports its name, in ui/ or with shared props", async () => {
@@ -324,9 +326,15 @@ test('an import written in a comment is no import', async () => {
   expect(outcome.state).toBe('pass')
 })
 
+/** A Payload block's config: what makes its folder a block's, and its `variants/` the editor's choices. */
+const blockConfig = (slug: string) => `import type { Block } from 'payload'\nexport const Config: Block = { slug: '${slug}', fields: [] }\n`
+
 test('CMS variants named after their file and blocks that only pick a variant pass', async () => {
   const outcome = await run(
     site({
+      'src/blocks/hero/config.ts': blockConfig('hero'),
+      'src/blocks/stats/config.ts': blockConfig('stats'),
+      'src/blocks/tabs/config.ts': blockConfig('tabs'),
       'src/blocks/hero/variants/badge.tsx': [
         "import { BlockSection } from '@/shared/BlockSection'",
         'export function Badge({ appearance, media }: { appearance: string; media: unknown }) {',
@@ -352,6 +360,9 @@ test('CMS variants named after their file and blocks that only pick a variant pa
 test("junk: a variant that copies the library's props or draws its element, or a part not named after its file, still fails", async () => {
   const outcome = await run(
     site({
+      'src/blocks/specs/config.ts': blockConfig('specs'),
+      'src/blocks/co2/config.ts': blockConfig('co2'),
+      'src/blocks/quotes/config.ts': blockConfig('quotes'),
       'src/blocks/specs/variants/tabs.tsx': [
         'export function Tabs({ value, defaultValue, onValueChange, items }: { value?: string; defaultValue?: string; onValueChange?: (v: string) => void; items: string[] }) {',
         '  return <div role="tablist" data-value={value ?? defaultValue}>{items.map(i => <button key={i} onClick={() => onValueChange?.(i)}>{i}</button>)}</div>',
@@ -494,7 +505,9 @@ test("junk: without that dependency, or copying the other library's props, the s
     }),
     ...twoLibraries(true),
   })
-  expect(copy.evidence).toContain('src/shared/ui/field.tsx:2 defines Field in a primitives folder, though @justanarthur/modo-ui exports Field')
+  expect(copy.evidence).toContain(
+    "src/shared/ui/field.tsx:2 defines Field with @utegsk/ui's components but a copy of @justanarthur/modo-ui's, though @justanarthur/modo-ui exports Field",
+  )
 })
 
 test("a copy that uses only the library's variants function says so", async () => {
@@ -510,5 +523,91 @@ test("a copy that uses only the library's variants function says so", async () =
   )
   expect(outcome.evidence).toBe(
     "1 component forked from the library instead of imported: src/shared/ui/Badge.tsx:2 defines Badge using only @utegsk/ui's badgeVariants, none of its components, though @utegsk/ui exports Badge",
+  )
+})
+
+test("junk: a copy of modo-ui's Table wrapped in @utegsk/ui's section fails though @utegsk/ui is built on modo-ui", async () => {
+  const outcome = await run({
+    ...site({
+      'src/blocks/components/company/Table.tsx': [
+        "import { PageSection } from '@utegsk/ui'",
+        "export function Table({ rows, density, striped }: { rows: string[]; density?: 'compact'; striped?: boolean }) {",
+        '  return <PageSection><div data-density={density} data-striped={striped}>{rows.join()}</div></PageSection>',
+        '}',
+      ].join('\n'),
+    }),
+    'package.json': nextApp({ dependencies: { '@utegsk/ui': '^3.1.0', '@justanarthur/modo-ui': '^1.0.0' } }),
+    'node_modules/@utegsk/ui/package.json': JSON.stringify({
+      ...JSON.parse(library['node_modules/@utegsk/ui/package.json']),
+      peerDependencies: { '@justanarthur/modo-ui': '^1.0.0' },
+    }),
+    'node_modules/@justanarthur/modo-ui/package.json': JSON.stringify({ name: '@justanarthur/modo-ui', version: '1.0.0', types: 'dist/index.d.ts' }),
+    'node_modules/@justanarthur/modo-ui/dist/index.d.ts':
+      "export interface TableProps { rows: string[]; density?: 'compact' | 'roomy'; striped?: boolean }\nexport declare function Table(props: TableProps): any;\n",
+  })
+  expect(outcome.state).toBe('fail')
+  expect(outcome.evidence).toContain(
+    "src/blocks/components/company/Table.tsx:2 defines Table with @utegsk/ui's components but a copy of @justanarthur/modo-ui's, though @justanarthur/modo-ui exports Table",
+  )
+})
+
+test("junk: a dynamic import elsewhere in the file doesn't make a fork a lazy loader", async () => {
+  const outcome = await run(
+    site({
+      'src/components/chip.tsx': [
+        "import dynamic from 'next/dynamic'",
+        "export const Wrapped = dynamic(() => import('./real-badge').then((m) => m.Badge))",
+        'export function Badge({ label }: { label: string }) {',
+        '  return <span className="rounded px-2">{label}</span>',
+        '}',
+      ].join('\n'),
+      'src/components/real-badge.tsx':
+        "import { Badge as UiBadge } from '@utegsk/ui'\nexport function Badge({ label }: { label: string }) {\n  return <UiBadge>{label}</UiBadge>\n}\n",
+    }),
+  )
+  expect(outcome.evidence).toBe(
+    "1 component forked from the library instead of imported: src/components/chip.tsx:3 defines Badge without using the library's components, though @utegsk/ui exports Badge",
+  )
+})
+
+test("junk: props destructured in the body, read off a rest, or named under a type from elsewhere still count as the library's", async () => {
+  const outcome = await run(
+    site({
+      'src/components/body/Link.tsx': [
+        "import type { Props } from './types'",
+        'export function Link(props: Props) {',
+        '  const { variant, underline } = props',
+        '  return <a href={props.href} data-variant={variant} data-underline={underline} />',
+        '}',
+      ].join('\n'),
+      'src/components/rest/Link.tsx': [
+        "type P = React.ComponentProps<'a'> & { tone?: string }",
+        'export function Link({ href, ...rest }: P) {',
+        '  return <a href={href} data-variant={rest.variant} data-underline={rest.underline} />',
+        '}',
+      ].join('\n'),
+      'src/components/imported/Link.tsx': [
+        "import { type LinkLike, pick } from './types'",
+        'export const Link = (p: LinkLike) => {',
+        "  const variant = pick(p, 'variant')",
+        "  const underline = pick(p, 'underline')",
+        '  return <a data-variant={variant} data-underline={underline} />',
+        '}',
+      ].join('\n'),
+    }),
+  )
+  expect(outcome.state).toBe('fail')
+  for (const path of ['body', 'rest', 'imported']) expect(outcome.evidence).toContain(`src/components/${path}/Link.tsx:2 defines Link`)
+})
+
+test("junk: a variants folder that isn't a block's (no block config beside it) gives no variant's pass", async () => {
+  const outcome = await run(
+    site({
+      'src/components/variants/badge.tsx': 'export function Badge({ label }: { label: string }) {\n  return <span className="rounded px-2">{label}</span>\n}\n',
+      'src/components/config.ts': "export const config = { theme: 'light' }\n",
+    }),
+  )
+  expect(outcome.evidence).toBe(
+    "1 component forked from the library instead of imported: src/components/variants/badge.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge",
   )
 })
