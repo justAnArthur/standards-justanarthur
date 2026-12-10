@@ -1,5 +1,5 @@
 id: integrity
-version: 2
+version: 3
 title: Root-cause fixes
 description: >-
   Workaround code ("crutches") that makes a symptom go away and leaves the cause: a local fork of the org's component
@@ -30,6 +30,9 @@ items:
   # limits
   - no-instance-memory-limits
 changelog:
+  - version: 3
+    date: 2026-12-10
+    notes: "no-forked-library v2: an import clause holds no quote, so in code without semicolons it no longer runs on from an earlier import (which misread wrappers as forks and, with parentheses in a comment, broke the regex: an error on camasys); names from source are escaped before they become a pattern; a section built from any org library's components passes though the other library exports its name (uteg-www's Table block, made of @utegsk/ui's PageSection, read as a fork of modo-ui's Table)."
   - version: 2
     date: 2026-12-09
     notes: "content-not-in-migrations (v2) follows the script files Payload's CLI runs from the build: `payload <name>` for a script the config's `bin` registers, and `payload run <file>`, with what they import, so a build step like `payload build-db` that calls `payload.db.migrate()` counts as running the migrations in the build. Method definitions named migrate don't count; `migrateFresh`/`migrateReset`/`migrateDown`, `payload migrate:fresh` and the like, shell-outs and package scripts run from code do. Script files run by node, tsx or bun are followed too, and `payload migrate` behind any wrapper (`doppler run --`, `sh -c`) counts. A bin key or run file that can't be resolved, over 400 imported files or an unparsable tsconfig is an error, only when nothing fails."

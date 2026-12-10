@@ -108,6 +108,9 @@ export async function libraryComponents(co: Checkout, root: string) {
   return undefined
 }
 
+/** A name as a regex that matches only itself: names come from source text, never as a pattern. */
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+
 /**
  * What the file takes from the library and uses: the names it imports as values (by the library's name for them,
  * statically or read off an `import()`) whose local binding appears again past the import, and its namespace imports.
@@ -116,8 +119,9 @@ export async function libraryComponents(co: Checkout, root: string) {
 function importedFrom(text: string, lib: string) {
   const bindings = new Map<string, string>()
   const namespaces: string[] = []
-  const escaped = lib.replace(/[/.]/g, '\\$&')
-  const pattern = new RegExp(`\\bimport\\s+(?!type\\s)([^;]*?)\\s+from\\s+['"]${escaped}(/[^'"]*)?['"]`, 'g')
+  const escaped = escapeRegExp(lib)
+  // a clause holds no quote: without semicolons, one that could would run on from an earlier import to this one
+  const pattern = new RegExp(`\\bimport\\s+(?!type\\s)([^;'"]*?)\\s+from\\s+['"]${escaped}(/[^'"]*)?['"]`, 'g')
   for (const match of text.matchAll(pattern)) {
     const clause = match[1] as string
     const subpath = match[2] ?? ''
@@ -141,7 +145,7 @@ function importedFrom(text: string, lib: string) {
     }
   }
   const { code } = scrub(text)
-  const used = (local: string) => (code.match(new RegExp(`(?<![\\w$.])${local.replace(/\$/g, '\\$')}\\b`, 'g')) ?? []).length > 1
+  const used = (local: string) => (code.match(new RegExp(`(?<![\\w$.])${escapeRegExp(local)}(?![\\w$])`, 'g')) ?? []).length > 1
   const names = new Set([...bindings].filter(([, local]) => used(local)).map(([imported]) => imported))
   // `dynamic(() => import('@lib/components/badge').then(m => m.Badge))`: the names it reads off the module
   if (new RegExp(`\\bimport\\s*\\(\\s*['"]${escaped}(/[^'"]*)?['"]\\s*\\)`).test(text))
@@ -170,7 +174,7 @@ function definedComponents(text: string) {
       const [local, exported] = part.trim().split(/\s+as\s+/)
       const name = (exported ?? local)?.trim()
       if (!name || !local || !/^[A-Z]/.test(name)) continue
-      const declared = code.match(new RegExp(`\\b(?:function\\s*\\*?\\s*|class\\s+)${local.trim()}\\b|\\b(?:const|let|var)\\s+${local.trim()}\\b`))
+      const declared = code.match(new RegExp(`\\b(?:function\\s*\\*?\\s*|class\\s+)${escapeRegExp(local.trim())}\\b|\\b(?:const|let|var)\\s+${escapeRegExp(local.trim())}\\b`))
       if (!declared) continue
       const after = (declared.index ?? 0) + declared[0].length
       if (/^(?:const|let|var)/.test(declared[0]) && !COMPONENT_VALUE.test(code.slice(after, after + 200))) continue
@@ -187,7 +191,7 @@ const APP_SPECIFIC =
 function libraryProps(texts: string[], name: string) {
   const props = new Set<string>()
   for (const text of texts)
-    for (const match of text.matchAll(new RegExp(`\\b(?:interface|type)\\s+${name}Props\\b[^{=]*=?[^{]*\\{([^}]*)\\}`, 'g')))
+    for (const match of text.matchAll(new RegExp(`\\b(?:interface|type)\\s+${escapeRegExp(name)}Props\\b[^{=]*=?[^{]*\\{([^}]*)\\}`, 'g')))
       for (const member of (match[1] as string).split(/[;\n]/)) {
         const prop = member.match(/^\s*(?:readonly\s+)?([A-Za-z_$][\w$]*)\??\s*:/)?.[1]
         if (prop) props.add(prop)
@@ -197,9 +201,9 @@ function libraryProps(texts: string[], name: string) {
 
 /** Whether a local component with an app's own name copies the library's: its props or its variants function, or it says it is the library's. */
 function replicates(text: string, name: string, lib: string, texts: string[]) {
-  if (text.includes(lib) || new RegExp(`\\b${name[0]!.toLowerCase()}${name.slice(1)}Variants\\b`).test(text)) return true
+  if (text.includes(lib) || new RegExp(`\\b${escapeRegExp(name[0]!.toLowerCase() + name.slice(1))}Variants\\b`).test(text)) return true
   const props = [...libraryProps(texts, name)].filter(prop => !/^(children|className|style|id|ref|key|asChild)$/.test(prop))
-  return props.filter(prop => new RegExp(`\\b${prop}\\b`).test(text)).length >= 2
+  return props.filter(prop => new RegExp(`\\b${escapeRegExp(prop)}\\b`).test(text)).length >= 2
 }
 
 /** Folders of primitives (`components/ui/`, `primitives/`): a component there under a library name is a copy of the library's, whatever else it imports. */
@@ -219,6 +223,7 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
     const hits: string[] = []
     const unread: string[] = []
     const read: string[] = []
+    const libraries = new Map<string, { lib: string; names: Set<string>; texts: string[] }[]>()
     for (const { pkg, lib } of users) {
       const root = await libraryRoot(co, pkg, packages, lib, depth)
       const library = root === undefined ? undefined : await libraryComponents(co, root)
@@ -227,31 +232,45 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
         continue
       }
       read.push(`${lib}: ${plural(library.names.size, 'component')} from ${library.entry}`)
-      const libraryDir = packages.find(other => other.name === lib)?.dir
+      libraries.set(pkg.dir, [...(libraries.get(pkg.dir) ?? []), { lib, names: library.names, texts: library.texts }])
+    }
+    for (const pkg of new Set(users.map(user => user.pkg))) {
+      const own = libraries.get(pkg.dir) ?? []
+      if (own.length === 0) continue
+      const libraryDirs = own.flatMap(({ lib }) => packages.find(other => other.name === lib)?.dir ?? []).filter(dir => dir !== '.')
       const files = co.files.filter(
         path =>
           isDeployed(path) &&
           /\.[cm]?[tj]sx?$/.test(path) &&
           ownerOf(path, packages) === pkg &&
-          !(libraryDir && libraryDir !== '.' && path.startsWith(`${libraryDir}/`)),
+          !libraryDirs.some(dir => path.startsWith(`${dir}/`)),
       )
       for (const path of files) {
         const text = await co.read(path)
         if (!text) continue
         const defined = definedComponents(text)
         if (defined.size === 0) continue
-        const taken = importedFrom(text, lib)
+        const taken = new Map(own.map(library => [library.lib, importedFrom(text, library.lib)]))
+        // a section built from any org library's components (a `Table` block made of @utegsk/ui's PageSection)
+        // composes them; a file that takes only helpers (`cn`) builds on none
+        const composes = own.some(library => {
+          const { names, namespaces } = taken.get(library.lib)!
+          return namespaces.length > 0 || [...names].some(imported => library.names.has(imported))
+        })
         for (const [name, line] of defined) {
-          if (!library.names.has(name) || taken.names.has(name)) continue
-          if (APP_SPECIFIC.test(name) && !replicates(text, name, lib, library.texts)) continue
-          if (taken.namespaces.some(namespace => new RegExp(`\\b${namespace}\\.${name}\\b`).test(text))) continue
-          // a section built from the library's components (a `Table` block made of its PageSection) composes it; a
-          // primitive copies it, and a file that takes only helpers (`cn`) from the library doesn't build on it
-          const composes = taken.namespaces.length > 0 || [...taken.names].some(imported => library.names.has(imported))
-          if (composes && !PRIMITIVES.test(path)) continue
-          hits.push(
-            `${path}:${line} defines ${name}${composes ? ' in a primitives folder' : " without using the library's components"}, though ${lib} exports ${name}`,
-          )
+          for (const { lib, names: exported, texts } of own) {
+            if (!exported.has(name)) continue
+            const mine = taken.get(lib)!
+            if (mine.names.has(name)) continue
+            if (APP_SPECIFIC.test(name) && !replicates(text, name, lib, texts)) continue
+            if (mine.namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(text))) continue
+            // a primitive copies the library whatever else it imports
+            if (composes && !PRIMITIVES.test(path)) continue
+            hits.push(
+              `${path}:${line} defines ${name}${composes ? ' in a primitives folder' : " without using the library's components"}, though ${lib} exports ${name}`,
+            )
+            break
+          }
         }
       }
     }
