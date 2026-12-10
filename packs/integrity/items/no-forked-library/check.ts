@@ -437,7 +437,7 @@ const usesParts = (used: string[], names: Set<string>) =>
 /**
  * The relative module the component defined at `at` is a loader of, when its own value is the loader: a `const` whose
  * initializer is `dynamic(() => import('./X')…)`, `lazy(() => import('./X'))` or `import('./X').then(…)`, or a function
- * whose own body (not a callback in it) does `const { X } = await import('./X')`. An import anywhere else (an effect,
+ * whose own body (not a callback in it) does `const { X } = await import('./X')` and returns `<X …>`. An import anywhere else (an effect,
  * another export) loads nothing for it.
  */
 function loadsFrom(text: string, code: string, name: string, at: number) {
@@ -458,14 +458,24 @@ function loadsFrom(text: string, code: string, name: string, at: number) {
   if (body < 0) return []
   const end = extentOf(code, at)
   const specs: string[] = []
+  /** Whether `index` is at the body's own level: no bracket between its `{` and there is still open. */
+  const topLevel = (index: number) => {
+    let depth = 0
+    for (const char of code.slice(body + 1, index)) depth += '({['.includes(char) ? 1 : ')}]'.includes(char) ? -1 : 0
+    return depth === 0
+  }
   const pattern = /\b(?:const|let|var)\s*\{([^}]*)\}\s*=\s*await\s+(?=import\s*\()/g
   pattern.lastIndex = body
   for (let match = pattern.exec(code); match && match.index < end; match = pattern.exec(code)) {
-    if (!new RegExp(`(?:^|,)\\s*${escapeRegExp(name)}\\b`).test(match[1] as string)) continue
-    // at the body's own level: no bracket between its `{` and the statement is still open
-    let depth = 0
-    for (const char of code.slice(body + 1, match.index)) depth += '({['.includes(char) ? 1 : ')}]'.includes(char) ? -1 : 0
-    const spec = depth === 0 ? specAt(match.index + match[0].length) : undefined
+    // the name it binds the component to: `X`, or `Y` in `X: Y`
+    const local = (match[1] as string).match(new RegExp(`(?:^|,)\\s*${escapeRegExp(name)}\\s*(?::\\s*([A-Za-z_$][\\w$]*))?\\s*(?=,|$)`))
+    if (!local || !topLevel(match.index)) continue
+    // and renders it: the body returns it as JSX (`return <Render {...props} />`), not markup of its own
+    const rendered = new RegExp(`\\breturn\\s*\\(?\\s*<${escapeRegExp(local[1] ?? name)}[\\s/>]`, 'g')
+    rendered.lastIndex = match.index
+    let returns = false
+    for (let found = rendered.exec(code); found && found.index < end && !returns; found = rendered.exec(code)) returns = topLevel(found.index)
+    const spec = returns ? specAt(match.index + match[0].length) : undefined
     if (spec) specs.push(spec)
   }
   return specs

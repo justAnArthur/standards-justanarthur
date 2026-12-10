@@ -653,3 +653,35 @@ test("junk: a config that names a block only in a comment or a string doesn't ma
     "1 component forked from the library instead of imported: src/blocks/promo/variants/badge.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge",
   )
 })
+
+test('junk: a component that awaits the real one but returns its own markup is no lazy loader; one that renders it is', async () => {
+  const real = "import { Badge as UiBadge } from '@utegsk/ui'\nexport function Badge({ label }: { label: string }) {\n  return <UiBadge>{label}</UiBadge>\n}\n"
+  const outcome = await run(
+    site({
+      'src/components/badge-real.tsx': real,
+      'src/components/own.tsx': [
+        'export async function Badge({ label }: { label: string }) {',
+        "  const { Badge } = await import('./badge-real')",
+        '  void Badge',
+        '  return <div className="rounded px-2">{label}</div>',
+        '}',
+      ].join('\n'),
+      'src/components/renamed.tsx': [
+        'export async function Badge({ label }: { label: string }) {',
+        "  const { Badge: Real } = await import('./badge-real')",
+        '  void Real',
+        '  return <div className="rounded px-2">{label}</div>',
+        '}',
+      ].join('\n'),
+      'src/components/loader.tsx': [
+        'export async function Badge(props: { label: string }) {',
+        "  const { Badge } = await import('./badge-real')",
+        '  return <Badge {...props} />',
+        '}',
+      ].join('\n'),
+    }),
+  )
+  expect(outcome.evidence).toBe(
+    "2 components forked from the library instead of imported: src/components/own.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge; src/components/renamed.tsx:1 defines Badge without using the library's components, though @utegsk/ui exports Badge",
+  )
+})

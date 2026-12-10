@@ -19,7 +19,7 @@ why: >-
   only from another org library passes unless it copies this one's. A primitive made of the parts of one library
   component (a Modal of Dialog, DialogContent and DialogTitle; a library built on another, @utegsk/ui on modo-ui,
   supplies that one's parts) passes unless it copies the same-named component. A lazy loader
-  (`dynamic(() => import('./Carousel').then(m => m.Carousel))`, `const { X } = await import('./X')` in the component's own body,
+  (`dynamic(() => import('./Carousel').then(m => m.Carousel))`, `const { X } = await import('./X')` in the component's own body, returned as `<X …>`,
   not a callback) is judged by the component it loads, one step. Re-exports, wrappers that use the same name and sections composed of library
   components pass. Limit: a copy that renames the library's props (`tone` for `variant`) and draws no element of its
   name isn't recognised by its props in those passing cases; review catches it. An app without one of the libraries is
