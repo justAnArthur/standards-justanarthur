@@ -229,3 +229,37 @@ test('junk: a copy of one library\'s component that only imports helpers from th
   expect(outcome.state).toBe('fail')
   expect(outcome.evidence).toContain('src/components/button.tsx:2 defines Button')
 })
+
+test("junk: a copy of one library's component beside another library's section fails when it copies its props", async () => {
+  const outcome = await run({
+    ...site({
+      'src/components/actions.tsx': [
+        "import { PageSection } from '@utegsk/ui'",
+        "export function Pill({ variant, size, loading }: { variant?: 'solid'; size?: 'sm'; loading?: boolean }) {",
+        '  return <PageSection><button data-variant={variant} data-size={size} disabled={loading} /></PageSection>',
+        '}',
+      ].join('\n'),
+    }),
+    'package.json': nextApp({ dependencies: { '@utegsk/ui': '^3.1.0', '@justanarthur/modo-ui': '^1.0.0' } }),
+    'node_modules/@justanarthur/modo-ui/package.json': JSON.stringify({ name: '@justanarthur/modo-ui', version: '1.0.0', types: 'dist/index.d.ts' }),
+    'node_modules/@justanarthur/modo-ui/dist/index.d.ts':
+      "export interface PillProps { variant?: 'solid'; size?: 'sm' | 'lg'; loading?: boolean }\nexport declare function Pill(props: PillProps): any;\n",
+  })
+  expect(outcome.state).toBe('fail')
+  expect(outcome.evidence).toContain('though @justanarthur/modo-ui exports Pill')
+})
+
+test('an import written in a comment is no import', async () => {
+  const outcome = await run(
+    site({
+      'src/components/cta.tsx': [
+        '// import Button wrapper from',
+        "import { Button as UiButton } from '@utegsk/ui'",
+        'export function Button() {',
+        '  return <UiButton />',
+        '}',
+      ].join('\n'),
+    }),
+  )
+  expect(outcome.state).toBe('pass')
+})

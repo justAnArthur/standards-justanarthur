@@ -122,7 +122,9 @@ function importedFrom(text: string, lib: string) {
   const escaped = escapeRegExp(lib)
   // a clause holds no quote: without semicolons, one that could would run on from an earlier import to this one
   const pattern = new RegExp(`\\bimport\\s+(?!type\\s)([^;'"]*?)\\s+from\\s+['"]${escaped}(/[^'"]*)?['"]`, 'g')
-  for (const match of text.matchAll(pattern)) {
+  // comments blanked, strings kept: an import written in a comment is no import
+  const { code, uncommented } = scrub(text)
+  for (const match of uncommented.matchAll(pattern)) {
     const clause = match[1] as string
     const subpath = match[2] ?? ''
     const named = clause.match(/\{([^}]*)\}/)?.[1]
@@ -144,11 +146,10 @@ function importedFrom(text: string, lib: string) {
       bindings.set(last ? last.replace(/(^|[-_])(\w)/g, (_, __, char: string) => char.toUpperCase()) : defaulted, defaulted)
     }
   }
-  const { code } = scrub(text)
   const used = (local: string) => (code.match(new RegExp(`(?<![\\w$.])${escapeRegExp(local)}(?![\\w$])`, 'g')) ?? []).length > 1
   const names = new Set([...bindings].filter(([, local]) => used(local)).map(([imported]) => imported))
   // `dynamic(() => import('@lib/components/badge').then(m => m.Badge))`: the names it reads off the module
-  if (new RegExp(`\\bimport\\s*\\(\\s*['"]${escaped}(/[^'"]*)?['"]\\s*\\)`).test(text))
+  if (new RegExp(`\\bimport\\s*\\(\\s*['"]${escaped}(/[^'"]*)?['"]\\s*\\)`).test(uncommented))
     for (const match of text.matchAll(/\.([A-Z][\w$]*)\b/g)) names.add(match[1] as string)
   return { names, namespaces: namespaces.filter(namespace => used(namespace)) }
 }
@@ -251,26 +252,27 @@ export default function noForkedLibrary(ctx: Context): Promise<Outcome> {
         const defined = definedComponents(text)
         if (defined.size === 0) continue
         const taken = new Map(own.map(library => [library.lib, importedFrom(text, library.lib)]))
-        // a section built from any org library's components (a `Table` block made of @utegsk/ui's PageSection)
-        // composes them; a file that takes only helpers (`cn`) builds on none
-        const composes = own.some(library => {
+        // building on a library: one of its components or its namespace is imported and used (`cn` alone is no component)
+        const buildsOn = (library: (typeof own)[number]) => {
           const { names, namespaces } = taken.get(library.lib)!
           return namespaces.length > 0 || [...names].some(imported => library.names.has(imported))
-        })
+        }
         for (const [name, line] of defined) {
-          for (const { lib, names: exported, texts } of own) {
-            if (!exported.has(name)) continue
-            const mine = taken.get(lib)!
-            if (mine.names.has(name)) continue
-            if (APP_SPECIFIC.test(name) && !replicates(text, name, lib, texts)) continue
-            if (mine.namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(text))) continue
-            // a primitive copies the library whatever else it imports
-            if (composes && !PRIMITIVES.test(path)) continue
-            hits.push(
-              `${path}:${line} defines ${name}${composes ? ' in a primitives folder' : " without using the library's components"}, though ${lib} exports ${name}`,
-            )
-            break
-          }
+          // the first library that exports the name judges it; one hit per component
+          const library = own.find(candidate => candidate.names.has(name))
+          if (!library) continue
+          const mine = taken.get(library.lib)!
+          if (mine.names.has(name)) continue
+          if (APP_SPECIFIC.test(name) && !replicates(text, name, library.lib, library.texts)) continue
+          if (mine.namespaces.some(namespace => new RegExp(`\\b${escapeRegExp(namespace)}\\.${escapeRegExp(name)}\\b`).test(text))) continue
+          // A section built from the same library composes it (a `Table` block made of its PageSection). Built only from
+          // another org library (a Table block of @utegsk/ui's PageSection, though modo-ui exports Table), it composes
+          // that one unless it copies this library's own (its props or its variants). A primitive copies whatever it imports.
+          const composes = buildsOn(library) || (own.some(other => other !== library && buildsOn(other)) && !replicates(text, name, library.lib, library.texts))
+          if (composes && !PRIMITIVES.test(path)) continue
+          hits.push(
+            `${path}:${line} defines ${name}${composes ? ' in a primitives folder' : " without using the library's components"}, though ${library.lib} exports ${name}`,
+          )
         }
       }
     }
