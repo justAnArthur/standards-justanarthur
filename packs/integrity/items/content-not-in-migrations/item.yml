@@ -28,9 +28,19 @@ strength: substance
 scope: repo
 fix: propose
 layer: site
-sources:
-  - { title: "Payload: migrations", url: "https://payloadcms.com/docs/database/migrations" }
-  - { title: "Payload: local API", url: "https://payloadcms.com/docs/local-api/overview" }
+basis:
+  kind: practice
+  why: >-
+    Copy written by a migration that overwrites without a guard, bypasses validation or runs in the build erases
+    editors' changes and lands on whatever database the build reaches. Payload documents migrations and the local API,
+    but not where content belongs: the rule is ours.
+  references:
+    - { title: "Payload docs, Migrations", url: "https://payloadcms.com/docs/database/migrations" }
+    - { title: "Payload docs, Local API", url: "https://payloadcms.com/docs/local-api/overview" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

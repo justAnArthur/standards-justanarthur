@@ -1,16 +1,21 @@
 id: ai-ready
-version: 3
+version: 4
 title: AI-ready repo (justAnArthur)
 description: >-
   justAnArthur's conventions for a repo an agent works in without asking: the design system written down, the brand
   assets in a brand folder with a README, where content comes from, and which folder is which site. The generic
   AGENTS.md and .env.example items are in the repo pack.
+area: built-well
 items:
   - design-system
   - brand-assets
   - content-source
   - sites-map
 changelog:
+  - version: 4
+    date: 2026-12-14
+    change: [severity, editorial]
+    notes: "The v1 model. brand-assets v3 and design-system v2 (severity): should, not must: a repo without them isn't broken for visitors, and a practice is must only where the code is broken. Editorial: the pack's area is built-well; every item's basis is a practice (house conventions for repos agents work in); every item says runs_on, cost (content-source and sites-map ask a model: cost model), level and interval."
   - version: 3
     date: 2026-12-06
     notes: "Moved to packs-justanarthur/: these are house conventions. agents-md and env-example moved to the generic repo pack."

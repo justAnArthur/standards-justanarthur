@@ -6,9 +6,17 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    A deployment's disk is gone on the next deploy; Vercel Blob sits next to the hosting with no extra account to
+    keep. This is the org's stack choice, not a requirement of any authority.
+  references:
+    - { title: "Payload: Vercel Blob storage adapter", url: "https://payloadcms.com/docs/upload/storage-adapters#vercel-blob-storage" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "Payload: Vercel Blob storage adapter"
-    url: "https://payloadcms.com/docs/upload/storage-adapters#vercel-blob-storage"
 check:
   kind: script

@@ -1,10 +1,11 @@
 id: payload-www
-version: 2
+version: 3
 title: Built the payload-www way (justAnArthur)
 description: >-
   How an org site is built: Payload CMS composed with @justanarthur/payload-www (github.com/justAnArthur/payload-www),
   only its public API, a current toolkit, the org plugins, theme tokens, a CMS 404 and the generated import map. Generic Payload practice
   (storage, migrations, redirects, live preview) is the payload pack. Every item reads the asset's local checkout.
+area: built-well
 items:
   - built-on-payload-www
   - public-api-only
@@ -14,6 +15,10 @@ items:
   - cms-not-found
   - design-tokens
 changelog:
+  - version: 3
+    date: 2026-12-14
+    change: [severity, editorial]
+    notes: "The v1 model. built-on-payload-www v2 (severity): should, not must: a site built without the toolkit isn't broken, and composing with payload-www is the org's practice, not a source's rule. Editorial: the pack's area is built-well; sources moved into basis: public-api-only and import-map rest on Node.js and Payload docs and payload-www's README; toolkit-current on Payload's dependency-mismatch docs, with the minor-behind rule as practice; built-on-payload-www, org-plugins, cms-not-found and design-tokens are practices. The payload-www skill links, gone from the repo, are now its package README. applies_when.dependency payload became stacks: [payload]. Every item runs on the source, per app, weekly."
   - version: 2
     date: 2026-12-06
     notes: "media-storage, migrations, redirects and live-preview moved to the generic payload pack; this pack keeps what is specific to payload-www."

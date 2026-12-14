@@ -19,9 +19,23 @@ strength: substance
 scope: repo
 fix: propose
 layer: infra
-sources:
-  - { title: "Vercel WAF: rate limiting", url: "https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting" }
-  - { title: "Vercel: functions", url: "https://vercel.com/docs/functions" }
+basis:
+  kind: source
+  sources:
+    - title: "Vercel docs, Functions"
+      url: "https://vercel.com/docs/functions"
+      type: official-docs
+    - title: "Vercel docs, WAF rate limiting"
+      url: "https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting"
+      type: official-docs
+  practice:
+    why: >-
+      Vercel describes functions as instances it starts, reuses and stops on its own; that a limiter held in one
+      instance's memory therefore limits nothing, and which names and uses mark one, is our reading.
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

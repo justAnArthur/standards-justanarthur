@@ -15,9 +15,19 @@ strength: substance
 scope: repo
 fix: auto
 layer: site
-sources:
-  - { title: "typescript-eslint: no-explicit-any", url: "https://typescript-eslint.io/rules/no-explicit-any/" }
-  - { title: "TypeScript handbook: type assertions", url: "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions" }
+basis:
+  kind: practice
+  why: >-
+    `as any` and `as unknown as T` stop TypeScript checking a value, so the mismatch it would have reported moves to
+    runtime and every caller inherits it. typescript-eslint recommends against any; banning both casts in deployed
+    source is our rule.
+  references:
+    - { title: "typescript-eslint: no-explicit-any", url: "https://typescript-eslint.io/rules/no-explicit-any/" }
+    - { title: "TypeScript handbook: type assertions", url: "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

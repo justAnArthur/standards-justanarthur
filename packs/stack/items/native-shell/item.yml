@@ -6,9 +6,17 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    Tauri reuses the web stack with a small native shell; Electron or React Native would be a second app to build and
+    keep. This is the org's stack choice, not a requirement of any authority.
+  references:
+    - { title: "Tauri 2", url: "https://v2.tauri.app/start/" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "Tauri 2"
-    url: "https://v2.tauri.app/start/"
 check:
   kind: script

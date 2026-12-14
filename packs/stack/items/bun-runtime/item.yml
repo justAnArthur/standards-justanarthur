@@ -1,14 +1,23 @@
 id: bun-runtime
-version: 1
+version: 2
 title: Bun is the package manager and the runtime
 why: >-
   one toolchain installs, runs, tests and builds every repo the same way; a second lockfile or an npm call in a script drifts from what CI and the other repos run
 applies_to: [repo]
 category: code
-severity: must
+severity: should
+basis:
+  kind: practice
+  why: >-
+    One toolchain installs, runs, tests and builds every repo the same way; a second lockfile or an npm call in a
+    script drifts from what CI and the other repos run. This is the org's stack choice, not a requirement of any
+    authority.
+  references:
+    - { title: "Bun docs: bun install", url: "https://bun.com/docs/cli/install" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "Bun docs: bun install"
-    url: "https://bun.com/docs/cli/install"
 check:
   kind: script

@@ -23,11 +23,28 @@ strength: substance
 scope: repo
 fix: auto
 layer: site
-sources:
-  - { title: "OWASP Top 10: A05 Security Misconfiguration", url: "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/" }
-  - { title: "zod", url: "https://zod.dev/" }
-  - { title: "Payload: storage adapters", url: "https://payloadcms.com/docs/upload/storage-adapters" }
-  - { title: "Spring Boot: externalized configuration (property placeholders)", url: "https://docs.spring.io/spring-boot/reference/features/external-config.html" }
+basis:
+  kind: source
+  sources:
+    - title: "OWASP Top 10 2021: A05 Security Misconfiguration"
+      url: "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/"
+      type: official-docs
+    - title: "Payload docs, Storage Adapters"
+      url: "https://payloadcms.com/docs/upload/storage-adapters"
+      type: official-docs
+    - title: "Spring Boot: externalized configuration (property placeholders)"
+      url: "https://docs.spring.io/spring-boot/reference/features/external-config.html"
+      type: official-docs
+  practice:
+    why: >-
+      OWASP names insecure defaults as misconfiguration but sets no rule for code; failing at startup on a missing
+      secret or setting, instead of running on an empty default, is how we apply it.
+    references:
+      - { title: "zod", url: "https://zod.dev/" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

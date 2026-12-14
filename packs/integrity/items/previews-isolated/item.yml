@@ -18,10 +18,26 @@ strength: substance
 scope: repo
 fix: auto
 layer: site
-sources:
-  - { title: "Vercel: environments", url: "https://vercel.com/docs/deployments/environments" }
-  - { title: "Vercel: environment variables", url: "https://vercel.com/docs/environment-variables" }
-  - { title: "Payload: storage adapters", url: "https://payloadcms.com/docs/upload/storage-adapters" }
+basis:
+  kind: source
+  sources:
+    - title: "Vercel docs, Environments"
+      url: "https://vercel.com/docs/deployments/environments"
+      type: official-docs
+    - title: "Vercel docs, Environment variables"
+      url: "https://vercel.com/docs/environment-variables"
+      type: official-docs
+    - title: "Payload docs, Storage Adapters"
+      url: "https://payloadcms.com/docs/upload/storage-adapters"
+      type: official-docs
+  practice:
+    why: >-
+      Vercel gives each environment its own variables but doesn't forbid sharing storage; that a folder, bucket or
+      database host written into the code makes previews write to production is our rule.
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

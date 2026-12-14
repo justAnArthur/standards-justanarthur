@@ -1,11 +1,20 @@
 id: design-system
-version: 1
+version: 2
 title: The design system is written down in one place
 label: design system
 why: a worker builds pages, cards and videos from the repo's tokens and components; without them written down it invents a look
 applies_to: [repo]
 category: brand
-severity: must
+severity: should
+basis:
+  kind: practice
+  why: >-
+    A worker builds pages, cards and videos from the repo's tokens and components; without them written down (a design
+    doc or stories) it invents a look. This is the house convention; no authority asks for one.
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: design
 check:
   kind: repo

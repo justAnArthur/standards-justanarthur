@@ -1,0 +1,101 @@
+{
+  "https://github.com/justAnArthur/payload-www/blob/main/packages/payload-www/README.md#page-exports-nextjs-app-router": {
+    "sha256": "7417ab9a0cf5203fc89021325f2642c5fbd9c6b1829a642470884334755f366a",
+    "checked_at": "2026-12-14T12:40:21.708Z",
+    "items": [
+      "payload-www/import-map"
+    ]
+  },
+  "https://github.com/justAnArthur/payload-www/blob/main/packages/payload-www/README.md#public-subpath-exports": {
+    "sha256": "7417ab9a0cf5203fc89021325f2642c5fbd9c6b1829a642470884334755f366a",
+    "checked_at": "2026-12-14T12:40:20.399Z",
+    "items": [
+      "payload-www/public-api-only"
+    ]
+  },
+  "https://github.com/justAnArthur/payload-www/blob/main/packages/payload-www/README.md#static-pages-404--500--system": {
+    "sha256": "7417ab9a0cf5203fc89021325f2642c5fbd9c6b1829a642470884334755f366a",
+    "checked_at": "2026-12-14T12:40:21.708Z",
+    "items": [
+      "payload-www/cms-not-found"
+    ]
+  },
+  "https://github.com/justAnArthur/payload-www/tree/main/plugins/imagehash": {
+    "sha256": "27a1b814d2136dbc0f4bc383b5f11045ea15875d5bb1b4c3c117525bcac0b243",
+    "checked_at": "2026-12-14T12:40:21.625Z",
+    "items": [
+      "payload-www/org-plugins"
+    ]
+  },
+  "https://github.com/justAnArthur/payload-www/tree/main/plugins/seo": {
+    "sha256": "ef1bc155b2028b3b49995688c31078a6ad85dcd76deef8f2b88a0b419be16e6f",
+    "checked_at": "2026-12-14T12:40:21.134Z",
+    "items": [
+      "payload-www/org-plugins"
+    ]
+  },
+  "https://github.com/justAnArthur/payload-www#integrating-into-a-host-app": {
+    "sha256": "4c787c402bd67b01e0714ea2196e0efe199689abe81f1c68239e88f0b4e433d6",
+    "checked_at": "2026-12-14T12:40:19.578Z",
+    "items": [
+      "payload-www/built-on-payload-www"
+    ]
+  },
+  "https://github.com/justAnArthur/payload-www#structure": {
+    "sha256": "4c787c402bd67b01e0714ea2196e0efe199689abe81f1c68239e88f0b4e433d6",
+    "checked_at": "2026-12-14T12:40:20.587Z",
+    "items": [
+      "payload-www/toolkit-current",
+      "payload-www/org-plugins"
+    ]
+  },
+  "https://nextjs.org/docs/app/api-reference/file-conventions/not-found": {
+    "sha256": "51edb95681b4d03c1dabdc2311e7af2307d3c5250a6110f6540dcc9186190428",
+    "checked_at": "2026-12-14T12:40:21.889Z",
+    "items": [
+      "payload-www/cms-not-found"
+    ]
+  },
+  "https://nodejs.org/api/packages.html#package-entry-points": {
+    "sha256": "a76be38025f75ca1a02c67866eab68f4b017d15163643f099614fac8a693c5e0",
+    "checked_at": "2026-12-14T12:40:20.517Z",
+    "items": [
+      "payload-www/public-api-only"
+    ]
+  },
+  "https://payloadcms.com/docs/configuration/overview": {
+    "sha256": "49a09729eb415d1317a0514b2e3ee0c38b47dad600f90e3092ed29886c9ed8ca",
+    "checked_at": "2026-12-14T12:40:19.767Z",
+    "items": [
+      "payload-www/built-on-payload-www"
+    ]
+  },
+  "https://payloadcms.com/docs/custom-components/overview": {
+    "sha256": "4ce7c96c35a97fbff33b902cc86e807d1b08a66d12dbc11f2ec3c11a94bd9f83",
+    "checked_at": "2026-12-14T12:40:21.708Z",
+    "items": [
+      "payload-www/import-map"
+    ]
+  },
+  "https://payloadcms.com/docs/troubleshooting/troubleshooting#dependency-mismatches": {
+    "sha256": "20d622443da1b963afc89044ec70b626ff8cdd897c9bab9f26ec0e0ad73628fa",
+    "checked_at": "2026-12-14T12:40:20.587Z",
+    "items": [
+      "payload-www/toolkit-current"
+    ]
+  },
+  "https://tailwindcss.com/docs/theme": {
+    "sha256": "c5709e8f68c703fcecc10c88b0a299adf49f99e163b10a14667c21f3e571f2cf",
+    "checked_at": "2026-12-14T12:40:22.592Z",
+    "items": [
+      "payload-www/design-tokens"
+    ]
+  },
+  "https://www.designtokens.org/tr/drafts/format/": {
+    "sha256": "a6907bf7b772348d554c9da9adaaaafc4dea770a44d0f86583ff85d68c662fec",
+    "checked_at": "2026-12-14T12:40:22.416Z",
+    "items": [
+      "payload-www/design-tokens"
+    ]
+  }
+}

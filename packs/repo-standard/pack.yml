@@ -1,15 +1,20 @@
 id: repo-standard
-version: 1
+version: 2
 title: Repo standard (justAnArthur)
 description: >-
   justAnArthur's house style for GitHub repos, on top of the generic repo pack: a rendered banner at the top of the
   README and topics from the house vocabulary. The fixer is the repo-standard skill in this folder (SKILL.md), which
   also sets README tiers and the license policy; install it with
   `ln -s <checkout>/packs-justanarthur/repo-standard ~/.claude/skills/repo-standard`.
+area: built-well
 items:
   - banner
   - topics
 changelog:
+  - version: 2
+    date: 2026-12-14
+    change: editorial
+    notes: "The v1 model (nothing measured changed): the pack's area is built-well; banner is a practice (house style), topics rests on GitHub's docs with the 3 to 8 range as practice; both run on the source once per repo, weekly."
   - version: 1
     date: 2026-12-06
     notes: Split from the generic repo pack (repo v2's banner and topics, and the skill).

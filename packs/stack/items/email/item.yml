@@ -6,11 +6,18 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    One provider and one template system for every app's mail, with deliverability set up once. This is the org's
+    stack choice, not a requirement of any authority.
+  references:
+    - { title: "Resend", url: "https://resend.com/docs/introduction" }
+    - { title: "React Email", url: "https://react.email/docs/introduction" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "Resend"
-    url: "https://resend.com/docs/introduction"
-  - title: "React Email"
-    url: "https://react.email/docs/introduction"
 check:
   kind: script

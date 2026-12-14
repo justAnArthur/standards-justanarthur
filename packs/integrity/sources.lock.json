@@ -1,0 +1,179 @@
+{
+  "https://biomejs.dev/analyzer/suppressions/": {
+    "sha256": "6fc139d28c3bfd3bcefd09c4c61501d34245332179c69aae19a38c021c44c078",
+    "checked_at": "2026-12-14T12:40:23.995Z",
+    "items": [
+      "integrity/no-silenced-checks"
+    ]
+  },
+  "https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides": {
+    "sha256": "a655dff45982016e51244913c3f3ff1641b26f83960416ec75cd51ab534aa5b7",
+    "checked_at": "2026-12-14T12:40:25.107Z",
+    "items": [
+      "integrity/overrides-same-major"
+    ]
+  },
+  "https://docs.spring.io/spring-boot/reference/features/external-config.html": {
+    "sha256": "622f0d26d78e5cb94e1298d26a81e2ae91ce44d65b865993a7b94448918f7016",
+    "checked_at": "2026-12-14T12:40:26.291Z",
+    "items": [
+      "integrity/fail-closed-config"
+    ]
+  },
+  "https://eslint.org/docs/latest/use/configure/rules#disabling-rules": {
+    "sha256": "d28bfae2dccb139d3a8fc463ad5eae425a9f011bbb2ca933bd07db3583f72a24",
+    "checked_at": "2026-12-14T12:40:23.303Z",
+    "items": [
+      "integrity/no-silenced-checks"
+    ]
+  },
+  "https://node-postgres.com/features/ssl": {
+    "sha256": "0707cfaa48d5b0e98fb2f0695e6beeb9201d3a91da469a87dfa8aadcf4a4c846",
+    "checked_at": "2026-12-14T12:40:27.209Z",
+    "items": [
+      "integrity/verified-tls"
+    ]
+  },
+  "https://nodejs.org/api/packages.html#package-entry-points": {
+    "sha256": "a76be38025f75ca1a02c67866eab68f4b017d15163643f099614fac8a693c5e0",
+    "checked_at": "2026-12-14T12:40:22.798Z",
+    "items": [
+      "integrity/no-forked-library"
+    ]
+  },
+  "https://nodejs.org/api/tls.html#tlsconnectoptions-callback": {
+    "sha256": "724842741a0b7c10e1c350a42d90c0de5184d56faa4025021501118e87315eba",
+    "checked_at": "2026-12-14T12:40:26.766Z",
+    "items": [
+      "integrity/verified-tls"
+    ]
+  },
+  "https://orm.drizzle.team/docs/migrations": {
+    "sha256": "60dd764ab26741137fad526806ae6fe0c889a58518a269b2a6cda1edfb8a6e10",
+    "checked_at": "2026-12-14T12:40:27.481Z",
+    "items": [
+      "integrity/migrations-fail-loudly"
+    ]
+  },
+  "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/": {
+    "sha256": "e65210efb0cc1bc3cfc723ea439a8196e35b8363253f386a9573d8551fe57e6c",
+    "checked_at": "2026-12-14T12:40:25.928Z",
+    "items": [
+      "integrity/fail-closed-config"
+    ]
+  },
+  "https://payloadcms.com/docs/database/migrations": {
+    "sha256": "142ef7394a19ae003a50abbf496df4a81fdb50d033fc270fee55ce25f2723b22",
+    "checked_at": "2026-12-14T12:40:27.294Z",
+    "items": [
+      "integrity/migrations-fail-loudly",
+      "integrity/content-not-in-migrations"
+    ]
+  },
+  "https://payloadcms.com/docs/local-api/overview": {
+    "sha256": "82e098c641ed7a545862cb4f2de35b6732410802801cb55a1ae4bb5d89a02beb",
+    "checked_at": "2026-12-14T12:40:27.572Z",
+    "items": [
+      "integrity/content-not-in-migrations"
+    ]
+  },
+  "https://payloadcms.com/docs/upload/storage-adapters": {
+    "sha256": "d3cf1be1bf18e9a56c725de9ac97f209f8d9a4cd86df7861ca378c199d81480f",
+    "checked_at": "2026-12-14T12:40:26.004Z",
+    "items": [
+      "integrity/fail-closed-config",
+      "integrity/previews-isolated"
+    ]
+  },
+  "https://pnpm.io/settings#overrides": {
+    "sha256": "6c4e7821c340702a5c3cadee28275ecb67abd12c9949c86990c08c23e285294e",
+    "checked_at": "2026-12-14T12:40:25.244Z",
+    "items": [
+      "integrity/overrides-same-major"
+    ]
+  },
+  "https://semver.org/": {
+    "sha256": "9be244c7675644938379518c82d968c9655275a06c784805f1060ad4de4a2c6a",
+    "checked_at": "2026-12-14T12:40:24.710Z",
+    "items": [
+      "integrity/overrides-same-major"
+    ]
+  },
+  "https://typescript-eslint.io/rules/no-explicit-any/": {
+    "sha256": "82fef3f7fa4fb6198c5a3085abed1d7bdaf40c236e5e9cb29270dbe4ff390f66",
+    "checked_at": "2026-12-14T12:40:24.318Z",
+    "items": [
+      "integrity/no-unsafe-casts"
+    ]
+  },
+  "https://vercel.com/docs/deployments/environments": {
+    "sha256": "1c3307c42b00d4f28e86cb00f7b7094256f9c2d6e15bd32a1e998fe2cc6df57b",
+    "checked_at": "2026-12-14T12:40:26.619Z",
+    "items": [
+      "integrity/previews-isolated"
+    ]
+  },
+  "https://vercel.com/docs/environment-variables": {
+    "sha256": "bd92983de79f1be2741fe21afdbce73cf3c54205813181b756932e1855b88acc",
+    "checked_at": "2026-12-14T12:40:26.692Z",
+    "items": [
+      "integrity/previews-isolated"
+    ]
+  },
+  "https://vercel.com/docs/functions": {
+    "sha256": "fa66ae478213a6d77f92795765a60cb788e71060e2e646b6a4897c37794d41db",
+    "checked_at": "2026-12-14T12:40:27.637Z",
+    "items": [
+      "integrity/no-instance-memory-limits"
+    ]
+  },
+  "https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting": {
+    "sha256": "b51db713719d9c5053306d72d1d7677a45c8890eeb68e8bc8e508a07982ce907",
+    "checked_at": "2026-12-14T12:40:27.900Z",
+    "items": [
+      "integrity/no-instance-memory-limits"
+    ]
+  },
+  "https://www.postgresql.org/docs/current/libpq-ssl.html": {
+    "sha256": "b23ab3da641d2996b2da079b5b256dd4c43f73d9206e566b3061df227e840dd8",
+    "checked_at": "2026-12-14T12:40:27.006Z",
+    "items": [
+      "integrity/verified-tls"
+    ]
+  },
+  "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions": {
+    "sha256": "2577e00126d5ea1c3efe0ed78cb969b0aa1555ceb9de657abc3ee99ca71f796e",
+    "checked_at": "2026-12-14T12:40:24.494Z",
+    "items": [
+      "integrity/no-unsafe-casts"
+    ]
+  },
+  "https://www.typescriptlang.org/docs/handbook/modules/reference.html": {
+    "sha256": "b334c2d11603942ea859f2fca520b7107ab925e1fe1d4c09a60c3da053df2c11",
+    "checked_at": "2026-12-14T12:40:23.046Z",
+    "items": [
+      "integrity/no-forked-library"
+    ]
+  },
+  "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-9.html#-ts-expect-error-comments": {
+    "sha256": "4150e8bfb55b0a9d86488b6f39d903fc950e1b954a37099753991ce8d9ebc388",
+    "checked_at": "2026-12-14T12:40:23.675Z",
+    "items": [
+      "integrity/no-silenced-checks"
+    ]
+  },
+  "https://yarnpkg.com/configuration/manifest#resolutions": {
+    "sha256": "bb40641c37957752cb66580241571da80d13ca322b87708e3c562dafdaeac17d",
+    "checked_at": "2026-12-14T12:40:25.587Z",
+    "items": [
+      "integrity/overrides-same-major"
+    ]
+  },
+  "https://zod.dev/": {
+    "sha256": "90fe0c84364ecdc4dbd8b9c1b9105a3b7bf9f740b48dd2ac8ecdc6adaaee9474",
+    "checked_at": "2026-12-14T12:40:26.480Z",
+    "items": [
+      "integrity/fail-closed-config"
+    ]
+  }
+}

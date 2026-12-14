@@ -6,9 +6,17 @@ why: >-
 applies_to: [repo]
 category: code
 severity: nice
+basis:
+  kind: practice
+  why: >-
+    Vercel already collects logs, errors and traces for what it hosts; a second tracker splits where to look and adds
+    a bill. This is the org's stack choice, not a requirement of any authority.
+  references:
+    - { title: "Vercel Observability", url: "https://vercel.com/docs/observability" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "Vercel Observability"
-    url: "https://vercel.com/docs/observability"
 check:
   kind: script

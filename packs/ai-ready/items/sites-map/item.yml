@@ -6,6 +6,17 @@ why: in a repo serving several sites, an agent that can't tell them apart fixes 
 applies_to: [repo]
 category: docs
 severity: should
+basis:
+  kind: practice
+  why: >-
+    In a repo serving several sites, an agent that can't tell them apart fixes the wrong one, or all of them; the
+    house lists each site with its folder or config and its domain in the agent docs.
+  references:
+    - { title: "AGENTS.md", url: "https://agents.md/" }
+runs_on: source
+cost: model
+level: repo
+interval: weekly
 owner_role: engineering
 check:
   kind: ai
