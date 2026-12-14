@@ -6,6 +6,17 @@ why: an agent that doesn't know the copy lives in the CMS edits a fallback in th
 applies_to: [repo]
 category: docs
 severity: should
+basis:
+  kind: practice
+  why: >-
+    An agent that doesn't know the copy lives in the CMS edits a fallback in the code, or a seed nobody reads; the
+    house writes where content comes from, and how to change it locally, into the agent docs.
+  references:
+    - { title: "AGENTS.md", url: "https://agents.md/" }
+runs_on: source
+cost: model
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: ai

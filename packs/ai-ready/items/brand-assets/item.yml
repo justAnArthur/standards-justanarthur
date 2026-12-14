@@ -1,11 +1,21 @@
 id: brand-assets
-version: 2
+version: 3
 title: Logo, colours and fonts in a brand folder, with a README
 label: brand assets
 why: og images, icons and videos are made from the brand; without the files and what each is for, a worker can't make them right
 applies_to: [repo]
 category: brand
-severity: must
+severity: should
+basis:
+  kind: practice
+  why: >-
+    A worker makes og images, icons and videos from the brand's own files; without a logo, colours and fonts in one
+    folder, with a README saying what each is for, it traces or invents them. This is the house convention for repos
+    agents work in; no authority asks for a brand folder.
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: design
 check:
   kind: script
