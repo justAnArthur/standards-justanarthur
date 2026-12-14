@@ -6,9 +6,17 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    One component system keeps every app looking and behaving alike, and fixes land once in modo-ui. This is the org's
+    stack choice, not a requirement of any authority.
+  references:
+    - { title: "Base UI", url: "https://base-ui.com/react/overview/quick-start" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "Base UI"
-    url: "https://base-ui.com/react/overview/quick-start"
 check:
   kind: script

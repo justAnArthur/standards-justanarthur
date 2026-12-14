@@ -6,9 +6,17 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    Atomic utilities keep styles next to the markup and the CSS small; one engine across apps lets modo-ui's tokens
+    and presets apply everywhere. This is the org's stack choice, not a requirement of any authority.
+  references:
+    - { title: "UnoCSS", url: "https://unocss.dev/guide/" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "UnoCSS"
-    url: "https://unocss.dev/guide/"
 check:
   kind: script

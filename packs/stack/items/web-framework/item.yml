@@ -6,11 +6,18 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    Two web stacks to know, so every component and helper can be shared; a third framework is a third set of
+    everything. This is the org's stack choice, not a requirement of any authority.
+  references:
+    - { title: "Next.js docs", url: "https://nextjs.org/docs" }
+    - { title: "Preact docs", url: "https://preactjs.com/guide/v10/getting-started" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "Next.js docs"
-    url: "https://nextjs.org/docs"
-  - title: "Preact docs"
-    url: "https://preactjs.com/guide/v10/getting-started"
 check:
   kind: script

@@ -6,9 +6,17 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    One auth library across apps, self-hosted in the app's own database, with no per-user vendor bill. This is the
+    org's stack choice, not a requirement of any authority.
+  references:
+    - { title: "Better Auth", url: "https://www.better-auth.com/docs/introduction" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "Better Auth"
-    url: "https://www.better-auth.com/docs/introduction"
 check:
   kind: script

@@ -6,9 +6,17 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    Without strict, null and implicit any slip through and the types stop telling a reader or an agent what is true.
+    This is the org's stack choice, not a requirement of any authority.
+  references:
+    - { title: "TypeScript: strict", url: "https://www.typescriptlang.org/tsconfig/#strict" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "TypeScript: strict"
-    url: "https://www.typescriptlang.org/tsconfig/#strict"
 check:
   kind: script

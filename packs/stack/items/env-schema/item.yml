@@ -6,9 +6,17 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    A missing or mistyped variable fails at startup with its name, not as undefined deep in a request. This is the
+    org's stack choice, not a requirement of any authority.
+  references:
+    - { title: "zod", url: "https://zod.dev/" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "zod"
-    url: "https://zod.dev/"
 check:
   kind: script
