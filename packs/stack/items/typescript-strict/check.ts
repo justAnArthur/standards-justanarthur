@@ -12,7 +12,8 @@ async function strictOf(co: Checkout, path: string, seen = new Set<string>()): P
   if (text === undefined) return undefined
   let config: { extends?: string | string[]; compilerOptions?: { strict?: boolean } }
   try {
-    config = JSON.parse(text.replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/.*$/gm, '$1').replace(/,(\s*[}\]])/g, '$1'))
+    // tsconfig is JSONC: comments and trailing commas, and `/*` inside strings such as `"@/*": ["./*"]` is not a comment
+    config = Bun.JSONC.parse(text) as typeof config
   } catch {
     return undefined
   }
