@@ -23,11 +23,26 @@ strength: substance
 scope: repo
 fix: propose
 layer: site
-sources:
-  - { title: "npm: package.json overrides", url: "https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides" }
-  - { title: "pnpm: overrides", url: "https://pnpm.io/settings#overrides" }
-  - { title: "Yarn: resolutions", url: "https://yarnpkg.com/configuration/manifest#resolutions" }
-  - { title: "Semantic Versioning 2.0.0", url: "https://semver.org/" }
+basis:
+  kind: source
+  sources:
+    - title: "Semantic Versioning 2.0.0"
+      url: "https://semver.org/"
+      type: spec
+      section: "Item 8: a major version is incremented for incompatible API changes"
+    - title: "npm: package.json overrides"
+      url: "https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides"
+      type: official-docs
+    - title: "pnpm: overrides"
+      url: "https://pnpm.io/settings#overrides"
+      type: official-docs
+    - title: "Yarn: resolutions"
+      url: "https://yarnpkg.com/configuration/manifest#resolutions"
+      type: official-docs
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

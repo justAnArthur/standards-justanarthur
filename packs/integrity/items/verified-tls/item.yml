@@ -20,10 +20,22 @@ strength: substance
 scope: repo
 fix: auto
 layer: site
-sources:
-  - { title: "Node.js: tls.connect (rejectUnauthorized)", url: "https://nodejs.org/api/tls.html#tlsconnectoptions-callback" }
-  - { title: "PostgreSQL: SSL support (sslmode)", url: "https://www.postgresql.org/docs/current/libpq-ssl.html" }
-  - { title: "node-postgres: SSL", url: "https://node-postgres.com/features/ssl" }
+basis:
+  kind: source
+  sources:
+    - title: "Node.js: tls.connect (rejectUnauthorized)"
+      url: "https://nodejs.org/api/tls.html#tlsconnectoptions-callback"
+      type: official-docs
+    - title: "PostgreSQL: SSL support (sslmode)"
+      url: "https://www.postgresql.org/docs/current/libpq-ssl.html"
+      type: official-docs
+    - title: "node-postgres: SSL"
+      url: "https://node-postgres.com/features/ssl"
+      type: official-docs
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

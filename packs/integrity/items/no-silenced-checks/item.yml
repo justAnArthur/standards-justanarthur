@@ -18,10 +18,19 @@ strength: substance
 scope: repo
 fix: auto
 layer: site
-sources:
-  - { title: "ESLint: disabling rules with inline comments (descriptions)", url: "https://eslint.org/docs/latest/use/configure/rules#disabling-rules" }
-  - { title: "TypeScript 3.9: @ts-expect-error comments", url: "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-9.html#-ts-expect-error-comments" }
-  - { title: "Biome: suppressions", url: "https://biomejs.dev/analyzer/suppressions/" }
+basis:
+  kind: practice
+  why: >-
+    A directive that turns a check off with no reason can't be told apart from a bug hidden to get the build green.
+    The tools let a directive carry a reason; requiring one on every directive is our rule.
+  references:
+    - { title: "ESLint: disabling rules with inline comments (descriptions)", url: "https://eslint.org/docs/latest/use/configure/rules#disabling-rules" }
+    - { title: "TypeScript 3.9: @ts-expect-error comments", url: "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-9.html#-ts-expect-error-comments" }
+    - { title: "Biome: suppressions", url: "https://biomejs.dev/analyzer/suppressions/" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script
