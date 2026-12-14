@@ -6,6 +6,15 @@ why: one picture says what the repo is before anyone reads a line
 applies_to: [repo]
 category: brand
 severity: nice
+basis:
+  kind: practice
+  why: >-
+    One picture at the top of the README says what the repo is before anyone reads a line; a banner in
+    .github/banner.svg is the house style for every repo, not something GitHub or any standard asks for.
+runs_on: source
+cost: free
+level: repo
+interval: weekly
 owner_role: engineering
 check:
   kind: repo

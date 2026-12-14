@@ -6,10 +6,21 @@ why: topics put the repo in GitHub's topic pages and search filters
 applies_to: [repo]
 category: docs
 severity: nice
+basis:
+  kind: source
+  sources:
+    - title: "GitHub Docs: Classifying your repository with topics"
+      url: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics"
+      type: official-docs
+  practice:
+    why: >-
+      GitHub allows up to 20 topics and sets no minimum; 3 to 8 from the house vocabulary is our range: enough to be
+      found in topic pages, few enough to stay specific.
+runs_on: source
+cost: free
+level: repo
+interval: weekly
 owner_role: engineering
-sources:
-  - title: 'GitHub Docs: Classifying your repository with topics'
-    url: 'https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics'
 check:
   kind: github
   expect:
