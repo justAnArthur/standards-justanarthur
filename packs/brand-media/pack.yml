@@ -1,12 +1,17 @@
 id: brand-media
-version: 1
+version: 2
 title: Brand media (justAnArthur)
 description: >-
   House preferences for how a site shows its brand beyond the common standards: an og:video loop for link previews,
   made from the repo's brand assets.
+area: found
 items:
   - og-video
 changelog:
+  - version: 2
+    date: 2026-12-14
+    change: editorial
+    notes: "The v1 model (nothing measured changed): the pack's area is found (link previews, as the sharing pack); og-video's source moved into basis, the Open Graph protocol typed spec, with the house preference for an MP4 loop under 8 MB as its practice; it runs on an anonymous scan, weekly."
   - version: 1
     date: 2026-12-06
     notes: og-video moved here from website v4.

@@ -8,10 +8,21 @@ category: sharing
 severity: should
 requires: [ai-ready/brand-assets]
 tools: [ffmpeg]
+basis:
+  kind: source
+  sources:
+    - title: "The Open Graph protocol: structured properties (og:video, og:video:type, og:video:width)"
+      url: "https://ogp.me/#structured"
+      type: spec
+      section: "Structured Properties"
+  practice:
+    why: >-
+      The protocol defines og:video and its type, width and height, but asks for none of them; a short MP4 loop under
+      8 MB for link previews, with its size declared, is the house preference.
+runs_on: anonymous
+cost: free
+interval: weekly
 owner_role: content
-sources:
-  - title: 'The Open Graph protocol: structured properties (og:video, og:video:type, og:video:width)'
-    url: 'https://ogp.me/#structured'
 check:
   kind: http
   requests:
