@@ -8,12 +8,21 @@ why: >-
 applies_to: [repo]
 category: code
 severity: must
-sources:
-  - title: payload-www integration skill, The actual exports map
-    url: https://github.com/justAnArthur/payload-www/blob/main/.mavis/skills/payload-www/SKILL.md
-  - title: Node.js docs, Package entry points (exports)
-    url: https://nodejs.org/api/packages.html#package-entry-points
 applies_when: { dependency: '@justanarthur/payload-www' }
+basis:
+  kind: source
+  sources:
+    - title: "payload-www README, Public subpath exports"
+      url: "https://github.com/justAnArthur/payload-www/blob/main/packages/payload-www/README.md#public-subpath-exports"
+      type: official-docs
+      section: "Public subpath exports"
+    - title: "Node.js docs, Package entry points (exports)"
+      url: "https://nodejs.org/api/packages.html#package-entry-points"
+      type: official-docs
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

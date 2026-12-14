@@ -7,12 +7,20 @@ why: >-
 applies_to: [repo]
 category: content
 severity: should
-sources:
-  - title: payload-www integration skill, Static pages
-    url: https://github.com/justAnArthur/payload-www/blob/main/.mavis/skills/payload-www/SKILL.md
-  - title: Next.js docs, not-found.js
-    url: https://nextjs.org/docs/app/api-reference/file-conventions/not-found
 applies_when: { dependency: "@justanarthur/payload-www" }
+basis:
+  kind: practice
+  why: >-
+    A hard-coded 404 says nothing in the visitor's language and offers no way on; editors should write it, with links
+    to what people look for, like any other page. Next.js lets a 404 be any component; making it CMS content is the
+    org's rule.
+  references:
+    - { title: "payload-www README, Static pages (404 / 500 / system)", url: "https://github.com/justAnArthur/payload-www/blob/main/packages/payload-www/README.md#static-pages-404--500--system" }
+    - { title: "Next.js docs, not-found.js", url: "https://nextjs.org/docs/app/api-reference/file-conventions/not-found" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

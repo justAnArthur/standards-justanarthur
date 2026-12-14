@@ -8,12 +8,24 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
-sources:
-  - title: payload-www README, Packages
-    url: https://github.com/justAnArthur/payload-www#packages
-  - title: Payload docs, Installation (keep all @payloadcms packages on the same version)
-    url: https://payloadcms.com/docs/getting-started/installation
-applies_when: { dependency: payload }
+basis:
+  kind: source
+  sources:
+    - title: "Payload docs, Troubleshooting: dependency mismatches (all payload and @payloadcms/* packages on exactly the same version)"
+      url: "https://payloadcms.com/docs/troubleshooting/troubleshooting#dependency-mismatches"
+      type: official-docs
+      section: "Dependency mismatches"
+  practice:
+    why: >-
+      Payload asks for its packages on one version; keeping payload-www and the org plugins within a minor of their
+      latest release is the org's own rule, so the toolkit's fixes reach every site.
+    references:
+      - { title: "payload-www README, Structure (the packages)", url: "https://github.com/justAnArthur/payload-www#structure" }
+stacks: [payload]
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script
