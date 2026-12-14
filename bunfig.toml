@@ -1,0 +1,3 @@
+[test]
+# pack tests serve their fixtures on localhost: see test-preload.ts
+preload = ["./test-preload.ts"]
