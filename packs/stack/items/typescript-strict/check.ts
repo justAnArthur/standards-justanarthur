@@ -3,7 +3,7 @@ import type { Context, Outcome } from 'just-standards/sdk'
 import type { Checkout } from 'just-standards/sdk/checkout'
 import { type App, perApp, readIn } from '../../stack.ts'
 
-/** compilerOptions.strict, following `extends` through local files; a package named *strict* (e.g. @tsconfig/strictest) counts. */
+/** compilerOptions.strict, following `extends` through local files; a package named *strict* (e.g. @tsconfig/strictest) counts. A string says why it can't be read. */
 async function strictOf(co: Checkout, path: string, seen = new Set<string>()): Promise<boolean | string | undefined> {
   if (seen.has(path)) return undefined
   seen.add(path)
@@ -15,7 +15,7 @@ async function strictOf(co: Checkout, path: string, seen = new Set<string>()): P
     // tsconfig is JSONC: comments and trailing commas, and `/*` inside strings such as `"@/*": ["./*"]` is not a comment
     config = Bun.JSONC.parse(text) as typeof config
   } catch {
-    return undefined
+    return `${path} can't be parsed`
   }
   if (config.compilerOptions?.strict !== undefined) return config.compilerOptions.strict
   for (const parent of [config.extends ?? []].flat()) {

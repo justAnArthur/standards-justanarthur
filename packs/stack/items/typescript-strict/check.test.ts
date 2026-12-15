@@ -53,3 +53,18 @@ test('real line and block comments around strict are skipped', async () => {
   })
   expect(outcome.state).toBe('pass')
 })
+
+test('junk: a tsconfig that does not parse fails and says so, even with strict in it', async () => {
+  const outcome = await run({ ...code, 'package.json': pkg({}), 'tsconfig.json': '{ "compilerOptions": { "strict": true }' })
+  expect(outcome).toEqual({ state: 'fail', evidence: "app: tsconfig.json can't be parsed" })
+})
+
+test('a local base that does not parse is named', async () => {
+  const outcome = await run({
+    ...code,
+    'package.json': pkg({}),
+    'tsconfig.base.json': '{ "compilerOptions": { "strict": true }',
+    'tsconfig.json': '{ "extends": "./tsconfig.base.json" }',
+  })
+  expect(outcome).toEqual({ state: 'fail', evidence: "app: tsconfig.base.json can't be parsed" })
+})

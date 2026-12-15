@@ -1,5 +1,5 @@
 id: stack
-version: 2
+version: 3
 title: Stack (justAnArthur)
 description: >-
   What justAnArthur's apps are built with. Runtime and tooling: Bun (install, run, bun test, bun lint, bun fmt), TypeScript
@@ -26,6 +26,10 @@ items:
   - i18n
   - observability
 changelog:
+  - version: 3
+    date: 2026-12-15
+    change: fixed-false-positive
+    notes: "typescript-strict v2: a tsconfig is read as JSONC, so `/*` inside a string (a Next.js `\"@/*\": [\"./*\"]` path) no longer starts a comment, which broke the file and failed apps that set `strict: true`. A tsconfig that can't be parsed, the app's own or a local one it extends, still fails, and now says so instead of \"strict is not set\"."
   - version: 2
     date: 2026-12-14
     change: [severity, editorial]
