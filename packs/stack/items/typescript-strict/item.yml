@@ -1,5 +1,5 @@
 id: typescript-strict
-version: 1
+version: 2
 title: TypeScript in strict mode
 why: >-
   without strict, null and implicit any slip through and the types stop telling a reader or an agent what is true
