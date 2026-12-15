@@ -8,14 +8,21 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
-sources:
-  - title: payload-www README, Packages
-    url: https://github.com/justAnArthur/payload-www#packages
-  - title: payload-plugin-seo README
-    url: https://github.com/justAnArthur/payload-www/tree/main/plugins/seo
-  - title: payload-imagehash-plugin README
-    url: https://github.com/justAnArthur/payload-www/tree/main/plugins/imagehash
 applies_when: { dependency: '@justanarthur/payload-www' }
+basis:
+  kind: practice
+  why: >-
+    The org's SEO plugin generates meta from content, imagehash gives every image a placeholder against layout shift,
+    and the translator fills locales; a second SEO plugin next to it writes two meta fields that disagree. Using the
+    org plugins is the org's own rule.
+  references:
+    - { title: "payload-www README, Structure (the packages)", url: "https://github.com/justAnArthur/payload-www#structure" }
+    - { title: "payload-plugin-seo README", url: "https://github.com/justAnArthur/payload-www/tree/main/plugins/seo" }
+    - { title: "payload-imagehash-plugin README", url: "https://github.com/justAnArthur/payload-www/tree/main/plugins/imagehash" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

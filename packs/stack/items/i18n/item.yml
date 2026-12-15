@@ -6,9 +6,17 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    One translation API per kind of app; a library in a small Preact app weighs more than the strings it serves. This
+    is the org's stack choice, not a requirement of any authority.
+  references:
+    - { title: "next-intl", url: "https://next-intl.dev/docs/getting-started" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "next-intl"
-    url: "https://next-intl.dev/docs/getting-started"
 check:
   kind: script

@@ -20,9 +20,19 @@ strength: substance
 scope: repo
 fix: propose
 layer: site
-sources:
-  - { title: "Payload: migrations", url: "https://payloadcms.com/docs/database/migrations" }
-  - { title: "Drizzle: migrations", url: "https://orm.drizzle.team/docs/migrations" }
+basis:
+  kind: practice
+  why: >-
+    A migration that returns early is recorded as applied though it did nothing, so the schema or data change never
+    happens on that database and nothing says so until a page breaks; a migration that can't do its work throws.
+    Neither Payload nor Drizzle states this rule: it is ours.
+  references:
+    - { title: "Payload docs, Migrations", url: "https://payloadcms.com/docs/database/migrations" }
+    - { title: "Drizzle docs, Migrations", url: "https://orm.drizzle.team/docs/migrations" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

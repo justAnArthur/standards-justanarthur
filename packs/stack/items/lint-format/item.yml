@@ -6,11 +6,18 @@ why: >-
 applies_to: [repo]
 category: code
 severity: should
+basis:
+  kind: practice
+  why: >-
+    Bun's built-in linter and formatter need no extra packages, and one setup across repos keeps the same rules
+    everywhere. This is the org's stack choice, not a requirement of any authority.
+  references:
+    - { title: "Bun docs: linter", url: "https://bun.com/docs/lint" }
+    - { title: "Bun docs: formatter", url: "https://bun.com/docs/format" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
-sources:
-  - title: "Bun docs: linter"
-    url: "https://bun.com/docs/lint"
-  - title: "Bun docs: formatter"
-    url: "https://bun.com/docs/format"
 check:
   kind: script

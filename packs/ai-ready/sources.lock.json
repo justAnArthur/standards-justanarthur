@@ -1,0 +1,10 @@
+{
+  "https://agents.md/": {
+    "sha256": "63fd586991346faedf3d06eb1a1c0ba55a8b3050784bbc617364fcdcc6f59502",
+    "checked_at": "2026-12-14T12:40:22.798Z",
+    "items": [
+      "ai-ready/content-source",
+      "ai-ready/sites-map"
+    ]
+  }
+}

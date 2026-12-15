@@ -7,12 +7,21 @@ why: >-
 applies_to: [repo]
 category: code
 severity: must
-sources:
-  - title: Payload docs, Custom Components (import map)
-    url: https://payloadcms.com/docs/custom-components/overview
-  - title: payload-www integration skill
-    url: https://github.com/justAnArthur/payload-www/blob/main/.mavis/skills/payload-www/SKILL.md
 applies_when: { dependency: "@justanarthur/payload-www" }
+basis:
+  kind: source
+  sources:
+    - title: "Payload docs, Custom Components (import map)"
+      url: "https://payloadcms.com/docs/custom-components/overview"
+      type: official-docs
+    - title: "payload-www README, Page exports (the importMap argument)"
+      url: "https://github.com/justAnArthur/payload-www/blob/main/packages/payload-www/README.md#page-exports-nextjs-app-router"
+      type: official-docs
+      section: "Page exports (Next.js App Router)"
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script

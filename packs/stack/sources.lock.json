@@ -1,0 +1,128 @@
+{
+  "https://base-ui.com/react/overview/quick-start": {
+    "sha256": "9d06d5ad7073fcc74aaec480967cccdaba56308053318b0168cec00236c4bdeb",
+    "checked_at": "2026-12-14T12:40:29.408Z",
+    "items": [
+      "stack/ui-library"
+    ]
+  },
+  "https://bun.com/docs/cli/install": {
+    "sha256": "6a38f1f9596bbf8ea485b35199d360acbf44ab81cff74e24adb27c63c6c138de",
+    "checked_at": "2026-12-14T12:40:28.068Z",
+    "items": [
+      "stack/bun-runtime"
+    ]
+  },
+  "https://bun.com/docs/cli/test": {
+    "sha256": "ad6b46461bc00aee1704f8abd1dff8db6c2429751488b8aa78def03b4ff45eb6",
+    "checked_at": "2026-12-14T12:40:28.171Z",
+    "items": [
+      "stack/bun-test"
+    ]
+  },
+  "https://bun.com/docs/format": {
+    "sha256": "5b029de81271d7c57d63fe41920188639c483be4700d52fd018289bfcca19553",
+    "checked_at": "2026-12-14T12:40:28.261Z",
+    "items": [
+      "stack/lint-format"
+    ]
+  },
+  "https://bun.com/docs/lint": {
+    "sha256": "d1036b154e27c471077330cf59dfaf4ae42af4fcb824d5465b1ed18d9652f466",
+    "checked_at": "2026-12-14T12:40:28.215Z",
+    "items": [
+      "stack/lint-format"
+    ]
+  },
+  "https://next-intl.dev/docs/getting-started": {
+    "sha256": "e02dc0e417096ad50d216b94e3a3d7da24608e2c3cd1839123c52e87c35e85bb",
+    "checked_at": "2026-12-14T12:40:30.626Z",
+    "items": [
+      "stack/i18n"
+    ]
+  },
+  "https://nextjs.org/docs": {
+    "sha256": "ebfca72c66dd75db2c468d70537e14b65b695b1187ae79062b567ca77a9a4499",
+    "checked_at": "2026-12-14T12:40:28.382Z",
+    "items": [
+      "stack/web-framework"
+    ]
+  },
+  "https://orm.drizzle.team/docs/overview": {
+    "sha256": "df7f9c610075caef666ccd30c3f25c536042e81ab6dd0ee8acbd66152ad2451a",
+    "checked_at": "2026-12-14T12:40:29.697Z",
+    "items": [
+      "stack/database"
+    ]
+  },
+  "https://payloadcms.com/docs/upload/storage-adapters#vercel-blob-storage": {
+    "sha256": "d3cf1be1bf18e9a56c725de9ac97f209f8d9a4cd86df7861ca378c199d81480f",
+    "checked_at": "2026-12-14T12:40:29.697Z",
+    "items": [
+      "stack/blob-storage"
+    ]
+  },
+  "https://preactjs.com/guide/v10/getting-started": {
+    "sha256": "402eb39fe1b0e7e122d656337a98273f9af17db4c29201309b0d6d1e5e8d2dc0",
+    "checked_at": "2026-12-14T12:40:28.967Z",
+    "items": [
+      "stack/web-framework"
+    ]
+  },
+  "https://react.email/docs/introduction": {
+    "sha256": "a1004f1c79bbbd5df6fe6b376d6b652e3d03ca91d0dac198096760586457182f",
+    "checked_at": "2026-12-14T12:40:30.497Z",
+    "items": [
+      "stack/email"
+    ]
+  },
+  "https://resend.com/docs/introduction": {
+    "sha256": "f3c8849ebc739c603a3cadab6b8db4aab42e6cfc0645bde0fc942c30588e5a6f",
+    "checked_at": "2026-12-14T12:40:30.312Z",
+    "items": [
+      "stack/email"
+    ]
+  },
+  "https://unocss.dev/guide/": {
+    "sha256": "f8f8f1686b6772ccd6d47a8cb244fe73774601df97d5bf37b0604cc91c83ba32",
+    "checked_at": "2026-12-14T12:40:29.266Z",
+    "items": [
+      "stack/styling"
+    ]
+  },
+  "https://v2.tauri.app/start/": {
+    "sha256": "5174ab23b6c30456be46fe7b39c3748ba3536c6713a472966c48b6f76553d9c5",
+    "checked_at": "2026-12-14T12:40:29.564Z",
+    "items": [
+      "stack/native-shell"
+    ]
+  },
+  "https://vercel.com/docs/observability": {
+    "sha256": "7b7c54915ededeb5df522414c8b3b856e4e9e47074c6cc060d09f5424cc75ca9",
+    "checked_at": "2026-12-14T12:40:30.695Z",
+    "items": [
+      "stack/observability"
+    ]
+  },
+  "https://www.better-auth.com/docs/introduction": {
+    "sha256": "a8086e7393281e52bba421566a96bf1e8bb64d32a69cbf2caa05e701c0afa7f2",
+    "checked_at": "2026-12-14T12:40:30.094Z",
+    "items": [
+      "stack/auth"
+    ]
+  },
+  "https://www.typescriptlang.org/tsconfig/#strict": {
+    "sha256": "eb288fed644777183a3d89c8ce603fb3a337e6174790d47c4e92a49b7982904f",
+    "checked_at": "2026-12-14T12:40:28.296Z",
+    "items": [
+      "stack/typescript-strict"
+    ]
+  },
+  "https://zod.dev/": {
+    "sha256": "90fe0c84364ecdc4dbd8b9c1b9105a3b7bf9f740b48dd2ac8ecdc6adaaee9474",
+    "checked_at": "2026-12-14T12:40:28.296Z",
+    "items": [
+      "stack/env-schema"
+    ]
+  }
+}

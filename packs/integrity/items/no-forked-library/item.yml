@@ -32,9 +32,19 @@ strength: substance
 scope: repo
 fix: propose
 layer: site
-sources:
-  - { title: "Node.js: package entry points (exports)", url: "https://nodejs.org/api/packages.html#package-entry-points" }
-  - { title: "TypeScript: modules (re-exports)", url: "https://www.typescriptlang.org/docs/handbook/modules/reference.html" }
+basis:
+  kind: practice
+  why: >-
+    A local copy of an org library component drifts from the design system, misses the library's fixes and
+    accessibility work, and puts two components with one name on a page. The rule is the org's; the references
+    describe how the check reads a library's exports.
+  references:
+    - { title: "Node.js: package entry points (exports)", url: "https://nodejs.org/api/packages.html#package-entry-points" }
+    - { title: "TypeScript: modules (re-exports)", url: "https://www.typescriptlang.org/docs/handbook/modules/reference.html" }
+runs_on: source
+cost: free
+level: app
+interval: weekly
 owner_role: engineering
 check:
   kind: script
