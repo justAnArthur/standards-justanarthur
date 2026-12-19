@@ -1,5 +1,5 @@
 id: no-instance-memory-limits
-version: 1
+version: 2
 title: Rate limits aren't kept in one function's memory
 label: memory limits
 why: >-

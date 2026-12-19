@@ -76,3 +76,17 @@ test('junk: plain text to a remote database fails; to the local machine or a com
   ).toEqual([])
   expect(unverified('src/db.ts', "const local = { host: 'localhost', ssl: false }\n")).toEqual([])
 })
+
+test('reads code and config a deployment runs: not tests, stories, scripts, dependencies or lockfiles', async () => {
+  const off = 'ssl:\n  rejectUnauthorized: false\n'
+  const outcome = await run({
+    'package.json': nextApp(),
+    'config/app.yml': off,
+    'pnpm-lock.yaml': "lockfileVersion: '9.0'\n# rejectUnauthorized: false\n",
+    'scripts/seed.yml': off,
+    'src/a.stories.ts': 'connect({ rejectUnauthorized: false })\n',
+    'node_modules/x/package.json': '{ "config": { "strict-ssl": false } }\n',
+  })
+  expect(outcome.state).toBe('fail')
+  expect(outcome.evidence).toStartWith('1 connection not verifying the certificate: config/app.yml:')
+})

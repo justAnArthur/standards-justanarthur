@@ -1,5 +1,5 @@
 id: fail-closed-config
-version: 1
+version: 2
 title: Secrets and required settings fail when missing
 label: fail closed
 why: >-

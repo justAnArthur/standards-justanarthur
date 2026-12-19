@@ -1,5 +1,5 @@
 id: no-unsafe-casts
-version: 1
+version: 2
 title: No casts that switch the type checker off
 label: unsafe casts
 why: >-

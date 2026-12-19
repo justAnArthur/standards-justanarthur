@@ -1,5 +1,7 @@
 import type { Context, Outcome } from 'just-standards/sdk'
-import { closingIn, inRepo, lineAt, listed, migrationsOf, nestedFunctions, plural, readsEnv, scrub, upBody } from '../../integrity.ts'
+import { inRepo } from 'just-standards/sdk/checkout'
+import { listed, plural } from 'just-standards/sdk/evidence'
+import { closingIn, lineAt, migrationsOf, nestedFunctions, readsEnv, scrub, upBody } from '../../integrity.ts'
 
 /** A condition on the deployment rather than the data: an environment variable or the platform. */
 const DEPLOYMENT = /\b(VERCEL|VERCEL_ENV|NODE_ENV|CI)\b/

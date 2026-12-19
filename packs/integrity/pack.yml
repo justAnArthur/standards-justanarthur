@@ -1,5 +1,5 @@
 id: integrity
-version: 6
+version: 7
 title: Root-cause fixes
 description: >-
   Workaround code ("crutches") that makes a symptom go away and leaves the cause: a local fork of the org's component
@@ -31,6 +31,10 @@ items:
   # limits
   - no-instance-memory-limits
 changelog:
+  - version: 7
+    date: 2026-12-19
+    change: tightened
+    notes: "The items use the SDK's inRepo, isDeployed, NOT_DEPLOYED, listed, plural, isCode and Checkout instead of the pack's copies and re-exports. fail-closed-config v2, no-forked-library v5, no-instance-memory-limits v2, no-unsafe-casts v2 and verified-tls v2 read more of the code: tests, mocks, examples and scripts folders are left out only at a package's root, so a route (app/api/test/route.ts) or bundled code (components/scripts/) under such a name is read. Evidence lists the first five findings, not eight."
   - version: 6
     date: 2026-12-14
     change: editorial

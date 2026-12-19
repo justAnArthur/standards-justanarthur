@@ -1,9 +1,10 @@
 import { readdir } from 'node:fs/promises'
 import { join, posix } from 'node:path'
 import { type Context, env, get, type Outcome } from 'just-standards/sdk'
-import { above } from 'just-standards/sdk/checkout'
+import { above, type Checkout, inRepo } from 'just-standards/sdk/checkout'
+import { listed, plural } from 'just-standards/sdk/evidence'
 import { scopeRegistries } from 'just-standards/sdk/npm'
-import { type Checkout, depthInRepo, inRepo, listed, plural } from '../../integrity.ts'
+import { depthInRepo } from '../../integrity.ts'
 
 /** One override: the package it forces, the version it forces, and the parent or version range it's limited to. */
 export interface Override {

@@ -1,20 +1,9 @@
 import { posix } from 'node:path'
 import type { Context, Outcome } from 'just-standards/sdk'
-import {
-  type Checkout,
-  closingIn,
-  depthInRepo,
-  inRepo,
-  isDeployed,
-  lineAt,
-  listed,
-  nestedFunctions,
-  ownerOf,
-  type Package,
-  packagesOf,
-  plural,
-  scrub,
-} from '../../integrity.ts'
+import { type Checkout, inRepo } from 'just-standards/sdk/checkout'
+import { listed, plural } from 'just-standards/sdk/evidence'
+import { isDeployed } from 'just-standards/sdk/modules'
+import { closingIn, depthInRepo, lineAt, nestedFunctions, ownerOf, type Package, packagesOf, scrub } from '../../integrity.ts'
 
 /** The org's component libraries: an app that depends on one builds its interface from it. */
 export const UI_LIBRARIES = ['@utegsk/ui', '@justanarthur/modo-ui']

@@ -1,5 +1,8 @@
 import type { Context, Outcome } from 'just-standards/sdk'
-import { CONFIG_FILE, hostOfUrl, inRepo, isCode, isLocalHost, lineAt, listed, NOT_DEPLOYED, plural, scrub, snippet, tokenAround } from '../../integrity.ts'
+import { inRepo } from 'just-standards/sdk/checkout'
+import { listed, plural } from 'just-standards/sdk/evidence'
+import { isCode, isTest, NOT_DEPLOYED } from 'just-standards/sdk/modules'
+import { hostOfUrl, isConfig, isLocalHost, lineAt, scrub, snippet, tokenAround } from '../../integrity.ts'
 
 /** Each way a TLS connection is told to accept any certificate, with what it does. */
 const UNVERIFIED: [RegExp, string][] = [
@@ -67,7 +70,7 @@ export function unverified(path: string, text: string): string[] {
  */
 export default function verifiedTls(ctx: Context): Promise<Outcome> {
   return inRepo(ctx, async co => {
-    const files = co.files.filter(path => (isCode(path) || CONFIG_FILE.test(path)) && !NOT_DEPLOYED.test(path) && !path.endsWith('.d.ts'))
+    const files = co.files.filter(path => (isCode(path) || isConfig(path)) && !isTest(path) && !NOT_DEPLOYED.test(path) && !path.endsWith('.d.ts'))
     const hits: string[] = []
     for (const path of files) {
       const text = await co.read(path)

@@ -1,19 +1,9 @@
 import { posix } from 'node:path'
 import type { Context, Outcome } from 'just-standards/sdk'
-import {
-  type Checkout,
-  configuresStorage,
-  hostOfUrl,
-  inRepo,
-  isDeployed,
-  isLocalHost,
-  lineAt,
-  listed,
-  plural,
-  readsEnv,
-  scrub,
-  storageCalls,
-} from '../../integrity.ts'
+import { type Checkout, inRepo } from 'just-standards/sdk/checkout'
+import { listed, plural } from 'just-standards/sdk/evidence'
+import { isDeployed } from 'just-standards/sdk/modules'
+import { configuresStorage, hostOfUrl, isLocalHost, lineAt, readsEnv, scrub, storageCalls } from '../../integrity.ts'
 
 /** Where an adapter keeps the files: an account-wide bucket or container, or a folder inside a shared account. */
 const LOCATION = /\b(bucket|bucketName|container|containerName|folder)\s*:\s*/g
