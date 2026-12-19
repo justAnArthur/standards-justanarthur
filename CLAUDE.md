@@ -28,6 +28,7 @@ packs/ai-ready/            agent conventions: design system, brand folder, conte
 packs/brand-media/         og:video
 packs/stack/               what apps are built with; stack.ts reads every package.json in a repo, items judge each app
 packs/integrity/           root-cause fixes: workaround code a repo must not merge; integrity.ts reads code token by token
+packs/structure/           where code lives: house structure rules from justAnArthur's rewrites
 ```
 
 ## Rules

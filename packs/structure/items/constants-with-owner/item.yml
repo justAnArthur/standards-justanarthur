@@ -1,0 +1,33 @@
+id: constants-with-owner
+version: 1
+since: 1
+title: No constants dump file
+label: constants dump
+why: >-
+  a constants.ts gathers values that belong to different parts of the code, so a reader looks in two places for one
+  thing, the file grows with every feature and every module ends up importing it. A constant belongs in the file
+  that owns it (PAGES_SLUG beside the pages collection), exported from there. The threshold is no file named
+  constants, consts or const (with any suffix: constants.server.ts), and no constants/ folder, in product code
+  (tests, scripts, fixtures and generated files aside; a Next.js route under app/…/constants/ is a URL, not a dump).
+  A file named for its owner (auth.constants.ts) passes. The check reads file names: a dump renamed to config.ts is a
+  reviewer's call.
+applies_to: [repo]
+group: placement
+tags: [code, structure]
+severity: should
+strength: format
+scope: repo
+fix: propose
+layer: site
+basis:
+  kind: practice
+  why: >-
+    A constant read beside its owner is found where it is used and changes with it; a dump of constants couples every
+    module to one file. No authority sets the rule; it is justAnArthur's, from his payload-www rewrite.
+runs_on: source
+cost: free
+level: app
+interval: weekly
+owner_role: engineering
+check:
+  kind: script

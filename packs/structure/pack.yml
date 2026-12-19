@@ -1,0 +1,17 @@
+id: structure
+version: 1
+title: Code structure (justAnArthur)
+description: >-
+  justAnArthur's house rules for where code lives, read from a repo's file layout: each item names every file it
+  finds, so a structure he removed in his own rewrites can't come back unnoticed.
+kind: implementation
+strict: true
+area: built-well
+items:
+  # placement
+  - constants-with-owner
+changelog:
+  - version: 1
+    date: 2026-12-19
+    change: added
+    notes: "First version. constants-with-owner: no constants.ts / consts.ts file or constants/ folder in source; each constant lives in the file that owns it."
