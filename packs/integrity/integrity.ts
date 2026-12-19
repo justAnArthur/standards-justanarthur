@@ -1,31 +1,10 @@
 // What the integrity items share: the repo's packages, its code read token by token (comments apart from code, string
-// contents blanked), and the outcome every item gives, with each finding as `path:line` and what was seen there.
+// contents blanked), and each finding as `path:line` with what was seen there.
 import { posix } from 'node:path'
-import { type Context, type Outcome, run } from 'just-standards/sdk'
-import { type Checkout, checkout, isOutcome } from 'just-standards/sdk/checkout'
-import { isCode, isGenerated, isSource, isTest } from 'just-standards/sdk/modules'
-
-export type { Checkout }
-export { isCode, isGenerated, isSource, isTest }
-
-/** What one item found in the repo: a failure, a pass, that it doesn't apply, or why it couldn't tell. Each says what was seen. */
-export type Verdict = { fail: string } | { pass: string } | { na: string } | { error: string }
-
-/** Runs `judge` on the asset's checkout and turns its verdict into the outcome. */
-export async function inRepo(ctx: Context, judge: (co: Checkout) => Promise<Verdict>): Promise<Outcome> {
-  const co = await checkout(ctx)
-  if (isOutcome(co)) return co
-  const verdict = await judge(co)
-  if ('fail' in verdict) return { state: 'fail', evidence: verdict.fail }
-  if ('na' in verdict) return { state: 'na', evidence: verdict.na }
-  if ('error' in verdict) return { state: 'error', evidence: verdict.error }
-  return { state: 'pass', evidence: verdict.pass }
-}
-
-/** The first `shown` findings, and how many more there are. */
-export const listed = (hits: string[], shown = 8) => `${hits.slice(0, shown).join('; ')}${hits.length > shown ? `; and ${hits.length - shown} more` : ''}`
-
-export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
+import { run } from 'just-standards/sdk'
+import type { Checkout } from 'just-standards/sdk/checkout'
+import { LOCKFILES } from 'just-standards/sdk/lockfiles'
+import { isCode, isTest } from 'just-standards/sdk/modules'
 
 export const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length
 
@@ -347,9 +326,8 @@ export function storageCalls(text: string, scrubbed: Scrubbed) {
 export const CONFIG_FILE =
   /(^|\/)(\.env\.example|\.env\.sample|\.env\.template|\.npmrc|Dockerfile[\w.-]*|docker-compose[\w.-]*\.ya?ml|compose[\w.-]*\.ya?ml|vercel\.json|netlify\.toml|wrangler\.toml|package\.json|application[\w-]*\.(ya?ml|properties)|[\w.-]+\.(ya?ml|toml|properties|ini|conf))$/
 
-/** Tests, fixtures, mocks, examples and scripts (and lockfiles): what never runs in a deployment's code. */
-export const NOT_DEPLOYED =
-  /(\.(test|spec|stories)\.[cm]?[tj]sx?$|(^|\/)(__tests__|__mocks__|tests?|e2e|fixtures?|__fixtures__|mocks?|examples?|scripts?|node_modules)\/|(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|bun\.lock)$)/
+/** A config file other than a lockfile (`pnpm-lock.yaml` is YAML, but no setting). */
+export const isConfig = (path: string) => CONFIG_FILE.test(path) && !(LOCKFILES as readonly string[]).includes(posix.basename(path))
 
 // ---------- migrations ----------
 
@@ -405,9 +383,6 @@ export function nestedFunctions(code: string, from: number, to: number): [number
   }
   return spans
 }
-
-/** Source a deployment runs: code a person maintains (not generated) outside tests, fixtures, mocks, examples and scripts. */
-export const isDeployed = (path: string) => isSource(path) && !NOT_DEPLOYED.test(path)
 
 // ---------- URLs and hosts ----------
 

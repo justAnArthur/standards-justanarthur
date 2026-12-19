@@ -1,5 +1,8 @@
 import type { Context, Outcome } from 'just-standards/sdk'
-import { around, inRepo, isDeployed, lineAt, listed, plural, scrub } from '../../integrity.ts'
+import { inRepo } from 'just-standards/sdk/checkout'
+import { listed, plural } from 'just-standards/sdk/evidence'
+import { isDeployed } from 'just-standards/sdk/modules'
+import { around, lineAt, scrub } from '../../integrity.ts'
 
 /** `as any`, and the double cast through `unknown` that forces any type onto any value. */
 const CAST = /\bas\s+any\b|\bas\s+unknown\s+as\b/g

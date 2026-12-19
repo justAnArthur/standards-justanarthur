@@ -1,5 +1,8 @@
 import type { Context, Outcome } from 'just-standards/sdk'
-import { generatedByHeader, inRepo, isCode, listed, plural, scrub } from '../../integrity.ts'
+import { inRepo } from 'just-standards/sdk/checkout'
+import { listed, plural } from 'just-standards/sdk/evidence'
+import { isCode } from 'just-standards/sdk/modules'
+import { generatedByHeader, scrub } from '../../integrity.ts'
 
 /** A comment that switches a check off, at the start of the comment: ESLint's, TypeScript's or Biome's. */
 const DIRECTIVE = /^\s*\*?\s*(eslint-disable(?:-next-line|-line)?|@ts-ignore|@ts-expect-error|@ts-nocheck|biome-ignore(?:-all|-start)?)(?![\w-])([\s\S]*)$/

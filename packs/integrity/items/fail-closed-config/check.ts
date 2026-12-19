@@ -1,18 +1,8 @@
 import type { Context, Outcome } from 'just-standards/sdk'
-import {
-  configuresStorage,
-  ENV_READ,
-  inRepo,
-  isDeployed,
-  lineAt,
-  listed,
-  PLATFORM_SET,
-  plural,
-  readsEnv,
-  REQUIRED_NAME,
-  scrub,
-  storageCalls,
-} from '../../integrity.ts'
+import { inRepo } from 'just-standards/sdk/checkout'
+import { listed, plural } from 'just-standards/sdk/evidence'
+import { isDeployed } from 'just-standards/sdk/modules'
+import { configuresStorage, ENV_READ, lineAt, PLATFORM_SET, readsEnv, REQUIRED_NAME, scrub, storageCalls } from '../../integrity.ts'
 
 /** Configs of test runners and audits: their defaults point at a local server on purpose. */
 const TEST_TOOLING = /(^|\/)(playwright|vitest|jest|cypress|lighthouserc|lhci)[\w.-]*\.[cm]?[tj]s$|(^|\/)\.lighthouse\//

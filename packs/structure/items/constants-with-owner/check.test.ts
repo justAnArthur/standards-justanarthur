@@ -58,9 +58,9 @@ test('each app of a monorepo gets its own result', async () => {
   expect((await run(files, 'apps/admin')).state).toBe('pass')
 })
 
-test('evidence names the first eight dumps and counts the rest', async () => {
+test('evidence names the first five dumps and counts the rest', async () => {
   const files = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`src/m${i}/constants.ts`, 'export const A = 1\n']))
-  expect((await run(files)).evidence).toEndWith('; and 2 more')
+  expect((await run(files)).evidence).toEndWith('; and 5 more')
 })
 
 test('a repo without source code is not applicable', async () => {

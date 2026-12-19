@@ -1,5 +1,8 @@
 import type { Context, Outcome } from 'just-standards/sdk'
-import { inRepo, isServerless, isDeployed, lineAt, listed, ownerOf, packagesOf, plural, scrub, snippet } from '../../integrity.ts'
+import { inRepo } from 'just-standards/sdk/checkout'
+import { listed, plural } from 'just-standards/sdk/evidence'
+import { isDeployed } from 'just-standards/sdk/modules'
+import { isServerless, lineAt, ownerOf, packagesOf, scrub, snippet } from '../../integrity.ts'
 
 /** Module-level stores, each with its name and kind: a Map or LRU, a Set, or a plain object used as a map. */
 const STORES: [RegExp, 'map' | 'set' | 'object'][] = [

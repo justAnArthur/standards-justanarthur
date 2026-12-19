@@ -1,6 +1,8 @@
 import { posix } from 'node:path'
 import type { Context, Outcome } from 'just-standards/sdk'
-import { type Checkout, closingIn, inRepo, lineAt, listed, migrationsOf, ownerOf, type Package, packagesOf, plural, scrub } from '../../integrity.ts'
+import { type Checkout, inRepo } from 'just-standards/sdk/checkout'
+import { listed, plural } from 'just-standards/sdk/evidence'
+import { closingIn, lineAt, migrationsOf, ownerOf, type Package, packagesOf, scrub } from '../../integrity.ts'
 
 /** Writes of documents: Payload's local API, Drizzle's query builder (`db.insert(`, `tx.update(t).set(`), or SQL that changes rows, any case. */
 const WRITE =
