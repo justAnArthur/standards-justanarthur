@@ -33,8 +33,8 @@ items:
 changelog:
   - version: 7
     date: 2026-12-19
-    change: editorial
-    notes: "Nothing measured changed: the items use the SDK's inRepo, isDeployed, NOT_DEPLOYED, listed, plural, isCode and Checkout instead of the pack's copies and re-exports. Evidence lists the first five findings, not eight."
+    change: tightened
+    notes: "The items use the SDK's inRepo, isDeployed, NOT_DEPLOYED, listed, plural, isCode and Checkout instead of the pack's copies and re-exports. fail-closed-config v2, no-forked-library v5, no-instance-memory-limits v2, no-unsafe-casts v2 and verified-tls v2 read more of the code: tests, mocks, examples and scripts folders are left out only at a package's root, so a route (app/api/test/route.ts) or bundled code (components/scripts/) under such a name is read. Evidence lists the first five findings, not eight."
   - version: 6
     date: 2026-12-14
     change: editorial

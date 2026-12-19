@@ -66,3 +66,8 @@ test('evidence names the first five dumps and counts the rest', async () => {
 test('a repo without source code is not applicable', async () => {
   expect((await run({ 'README.md': '# app\n' })).state).toBe('na')
 })
+
+test('a scripts folder below the package root is product code: its constants dump fails', async () => {
+  const outcome = await run({ 'src/components/scripts/constants.ts': 'export const GA_ID = 1\n', 'scripts/constants.ts': 'export const B = 1\n' })
+  expect(outcome).toEqual({ state: 'fail', evidence: '1 constants file instead of constants beside their owners: src/components/scripts/constants.ts' })
+})

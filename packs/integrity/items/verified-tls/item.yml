@@ -1,5 +1,5 @@
 id: verified-tls
-version: 1
+version: 2
 title: TLS connections verify the certificate
 label: verified TLS
 why: >-

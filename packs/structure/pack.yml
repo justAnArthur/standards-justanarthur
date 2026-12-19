@@ -1,5 +1,5 @@
 id: structure
-version: 1
+version: 2
 title: Code structure (justAnArthur)
 description: >-
   justAnArthur's house rules for where code lives, read from a repo's file layout: each item names every file it
@@ -11,6 +11,10 @@ items:
   # placement
   - constants-with-owner
 changelog:
+  - version: 2
+    date: 2026-12-19
+    change: tightened
+    notes: "constants-with-owner v2 reads source through the SDK's isDeployed: tests, mocks, examples and scripts folders are left out only at a package's root, so a route or bundled code under such a name is read. Evidence lists the first five dumps, not eight."
   - version: 1
     date: 2026-12-19
     change: added
