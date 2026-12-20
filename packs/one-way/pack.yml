@@ -13,9 +13,9 @@ items:
   # versions
   - one-release-version
   # agents
-  - mount-files-are-wiring
+  - agent-folder-is-wiring
 changelog:
   - version: 1
     date: 2026-12-20
     change: added
-    notes: "First version. one-release-version: every deployed package.json in a repo carries the same version. mount-files-are-wiring: a repo with eve agent folders runs just-agents' agent-folder-is-wiring Biome plugin."
+    notes: "First version. one-release-version: the whole repo is one release, held to one version number (the highest by semver is the release); the private workspace root and template, example, vendor, fixture and test packages are skipped, and the `independent` setting leaves folders released on their own out. agent-folder-is-wiring: a repo that uses just-agents and has agent folders lists just-agents' agent-folder-is-wiring Biome plugin from the installed package, not a copy."

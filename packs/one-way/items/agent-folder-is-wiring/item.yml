@@ -1,0 +1,37 @@
+id: agent-folder-is-wiring
+version: 1
+since: 1
+title: An agent's folder is wiring, the lint plugin is listed
+label: agent folder plugin
+why: >-
+  an agent folder (`agent/agent.ts` with channels/, connections/, extensions/…) is read as declarations; logic there
+  is a second place for code beside the registry. The rule is already a lint, just-agents' Biome plugin
+  `agent-folder-is-wiring.grit`; this item checks the repo lists that plugin, so there is one implementation. It
+  applies only to a repo that uses just-agents (a package.json depending on `@justanarthur/just-agents`, by name or
+  under an `npm:` alias, or the just-agents repo itself) and has an agent folder in code a deployment runs. The
+  threshold is that a biome.json or biome.jsonc (any tracked one, `plugins` or an override's `plugins`) lists the
+  plugin through the installed package (a path through `node_modules/<just-agents>/`; inside the just-agents repo, a
+  path in the package's own folder). A copy of the .grit elsewhere does not count. It reads the config, not the
+  severity: the plugin registers its diagnostic as a warning inside the .grit, so until the plugin reports errors it
+  warns; the check only asks that the plugin is listed.
+applies_to: [repo]
+group: agents
+tags: [code, structure]
+severity: should
+strength: presence
+scope: repo
+fix: propose
+layer: site
+basis:
+  kind: practice
+  why: >-
+    An agent folder holding logic is a second place for code beside the registry. The rule is already a lint in
+    just-agents (agent-folder-is-wiring.grit); listing that plugin is the one implementation, a second lint would be
+    a second way. No authority sets the rule; it is justAnArthur's.
+runs_on: source
+cost: free
+level: repo
+interval: weekly
+owner_role: engineering
+check:
+  kind: script
