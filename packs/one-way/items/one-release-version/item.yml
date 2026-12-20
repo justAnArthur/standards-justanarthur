@@ -1,0 +1,40 @@
+id: one-release-version
+version: 1
+since: 1
+title: One version number per release
+label: release versions
+why: >-
+  one product is released under one number. Several numbers for one release (a canvas at rc.131 beside a library at
+  rc.67) make "which version runs" unanswerable and let the parts drift apart. The whole repo is one release by
+  default: every tracked package.json with a `version` carries the same one, bar the private workspace root (never
+  released), packages in templates, examples, vendor, fixtures and tests folders, and node_modules. A folder released
+  on its own (an app with its own release line) goes in the `independent` setting, not into a waiver of the whole
+  item. Evidence names the highest version as the release, and the packages below it.
+applies_to: [repo]
+group: versions
+tags: [code, structure]
+severity: should
+strength: substance
+scope: repo
+fix: propose
+layer: site
+basis:
+  kind: practice
+  why: >-
+    One product released under one number is easy to answer for: which version runs, which parts belong together. No
+    authority sets the rule; it is justAnArthur's, from just-agents, where the canvas was at rc.131 beside a library at
+    rc.67.
+runs_on: source
+cost: free
+level: repo
+interval: weekly
+owner_role: engineering
+settings:
+  type: object
+  properties:
+    independent:
+      type: array
+      items: { type: string, minLength: 1 }
+      description: repo folders (apps/runner, professions) whose packages are released on their own; packages under them are left out
+check:
+  kind: script
