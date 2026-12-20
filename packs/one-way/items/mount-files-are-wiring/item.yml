@@ -1,0 +1,34 @@
+id: mount-files-are-wiring
+version: 1
+since: 1
+title: An agent's folder is wiring, enforced by the lint
+label: agent folder lint
+why: >-
+  an eve agent folder (`agent/agent.ts` with channels/, connections/, extensions/…) is read as declarations; logic
+  there is a second place for code beside the registry. The rule is already a lint, just-agents' Biome plugin
+  `agent-folder-is-wiring.grit`; this item checks the repo runs it, so there is one implementation. The threshold is
+  that a repo with an agent folder (a tracked `agent/agent.ts` in code a deployment runs) lists that plugin in the
+  `plugins` of its biome.json or biome.jsonc. It reads the config, not the severity: the plugin sets its own
+  diagnostic severity inside the .grit file, so a consuming repo can't turn it down, and the check only asks that the
+  plugin is listed.
+applies_to: [repo]
+group: agents
+tags: [code, structure]
+severity: should
+strength: presence
+scope: repo
+fix: auto
+layer: site
+basis:
+  kind: practice
+  why: >-
+    An agent folder holding logic is a second place for code beside the registry. The rule is already a lint in
+    just-agents (agent-folder-is-wiring.grit); running that plugin is the one implementation, a second lint would be
+    a second way. No authority sets the rule; it is justAnArthur's.
+runs_on: source
+cost: free
+level: repo
+interval: weekly
+owner_role: engineering
+check:
+  kind: script

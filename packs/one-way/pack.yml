@@ -1,0 +1,21 @@
+id: one-way
+version: 1
+title: One way per job (justAnArthur)
+description: >-
+  A system that grows several parallel ways to do the same job (six ways for a capability to reach an agent, several
+  version numbers for one product) is a solyanka. These items catch the forms of it a check can read; the rest
+  (extend before adding, the platform's own model, connections over bespoke integrations, one secret store) is a
+  reviewer's call, per the jstack `code` skill, section 4.
+kind: implementation
+strict: true
+area: built-well
+items:
+  # versions
+  - one-release-version
+  # agents
+  - mount-files-are-wiring
+changelog:
+  - version: 1
+    date: 2026-12-20
+    change: added
+    notes: "First version. one-release-version: every deployed package.json in a repo carries the same version. mount-files-are-wiring: a repo with eve agent folders runs just-agents' agent-folder-is-wiring Biome plugin."

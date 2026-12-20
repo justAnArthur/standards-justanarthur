@@ -11,6 +11,7 @@ justAnArthur's own standards, as a pack source for [just-standards](https://gith
 | `stack` | What apps are built with: Bun (install, run, test, lint, fmt), strict TypeScript, Next.js + React or Preact on Bun, UnoCSS, modo-ui + Base UI, Tauri 2, Drizzle, Vercel Blob, Better Auth, Resend, next-intl, zod-validated env, Vercel Observability |
 | `integrity` | Root-cause fixes, so a workaround can't merge unnoticed: no local fork of the org's component library, no check silenced without a reason, no `as any`, overrides within their parents' major, secrets that fail when missing, verified TLS, migrations that throw instead of skipping and carry no site copy, no rate limit in one serverless instance's memory, previews apart from production's storage and database |
 | `structure` | Where code lives, from justAnArthur's own rewrites: constants beside the code that owns them, not in a `constants.ts` dump |
+| `one-way` | One way per job: one release version for every package of a repo, and an agent's folder kept as wiring by just-agents' Biome plugin; the rest of the principle is a reviewer's call |
 
 ## Use it
 
